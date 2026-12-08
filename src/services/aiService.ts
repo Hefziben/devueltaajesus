@@ -3,6 +3,7 @@ import { getReadingPlanEntry } from '../data/readingPlan';
 import type { DevotionalSession, FocusOption, SessionSource } from '../types/devotional';
 import { buildUserPrompt, SYSTEM_PROMPT } from './promptBuilder';
 
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 export interface GenerateResult {
@@ -71,6 +72,73 @@ async function fetchFromEdgeFunction(params: {
 
     return {
       ...data,
+      dayNumber: params.dayNumber,
+      date: params.date,
+      focus: params.focus,
+    };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchFromGroqClient(params: {
+  dayNumber: number;
+  date: string;
+  focus: FocusOption;
+  variationSeed?: string;
+}): Promise<DevotionalSession | null> {
+  const apiKey = import.meta.env.VITE_GROQ_API_KEY as string | undefined;
+  if (!apiKey || apiKey.trim().length === 0) return null;
+
+  try {
+    const planEntry = getReadingPlanEntry(params.dayNumber);
+    const userPrompt = buildUserPrompt({
+      dayNumber: params.dayNumber,
+      date: params.date,
+      focus: params.focus,
+      planEntry,
+      variationSeed: params.variationSeed,
+    });
+
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 16000);
+
+    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${apiKey.trim()}`,
+      },
+      signal: controller.signal,
+      body: JSON.stringify({
+        model: GROQ_MODEL,
+        temperature: 0.75,
+        response_format: { type: 'json_object' },
+        messages: [
+          { role: 'system', content: SYSTEM_PROMPT },
+          { role: 'user', content: userPrompt },
+        ],
+      }),
+    });
+
+    window.clearTimeout(timeout);
+
+    if (!response.ok) return null;
+
+    const payload = (await response.json()) as {
+      choices?: Array<{
+        message?: { content?: string };
+      }>;
+    };
+
+    const rawText = payload.choices?.[0]?.message?.content;
+    if (!rawText) return null;
+
+    const parsed: unknown = JSON.parse(stripJsonFences(rawText));
+    if (!isValidDevotionalSession(parsed)) return null;
+
+    return {
+      ...parsed,
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
@@ -156,8 +224,9 @@ async function fetchFromGeminiClient(params: {
  * Generates today's 5-minute devotional session.
  * Priority:
  * 1. Serverless Edge Function (/api/daily-devotional)
- * 2. Direct Gemini API via VITE_GEMINI_API_KEY (if configured)
- * 3. Instant local offline fallback (first 7 days preloaded + focus variations)
+ * 2. Direct Groq API via VITE_GROQ_API_KEY (llama-3.3-70b-versatile)
+ * 3. Direct Gemini API via VITE_GEMINI_API_KEY (optional)
+ * 4. Instant local offline fallback (first 7 days preloaded + focus variations)
  */
 export async function generateDailyDevotional(params: {
   dayNumber: number;
@@ -180,14 +249,24 @@ export async function generateDailyDevotional(params: {
       return { session: fromEdge, source: 'ai' };
     }
 
-    const fromClient = await fetchFromGeminiClient({
+    const fromGroq = await fetchFromGroqClient({
       dayNumber,
       date,
       focus,
       variationSeed,
     });
-    if (fromClient) {
-      return { session: fromClient, source: 'ai' };
+    if (fromGroq) {
+      return { session: fromGroq, source: 'ai' };
+    }
+
+    const fromGemini = await fetchFromGeminiClient({
+      dayNumber,
+      date,
+      focus,
+      variationSeed,
+    });
+    if (fromGemini) {
+      return { session: fromGemini, source: 'ai' };
     }
   }
 

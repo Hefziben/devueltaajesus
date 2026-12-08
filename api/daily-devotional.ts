@@ -11,6 +11,7 @@ export const config = {
   runtime: 'edge',
 };
 
+const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function isValidFocus(value: unknown): value is FocusOption {
@@ -41,6 +42,83 @@ function isValidDevotional(data: unknown): data is DevotionalSession {
   );
 }
 
+function stripJsonFences(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.startsWith('```')) {
+    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  }
+  return trimmed;
+}
+
+async function generateWithGroq(
+  apiKey: string,
+  userPrompt: string
+): Promise<string | null> {
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model: GROQ_MODEL,
+      temperature: 0.75,
+      response_format: { type: 'json_object' },
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: userPrompt },
+      ],
+    }),
+  });
+
+  if (!response.ok) return null;
+
+  const payload = (await response.json()) as {
+    choices?: Array<{
+      message?: { content?: string };
+    }>;
+  };
+
+  return payload.choices?.[0]?.message?.content?.trim() ?? null;
+}
+
+async function generateWithGemini(
+  apiKey: string,
+  userPrompt: string
+): Promise<string | null> {
+  const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+  const response = await fetch(geminiUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      system_instruction: {
+        parts: [{ text: SYSTEM_PROMPT }],
+      },
+      contents: [
+        {
+          role: 'user',
+          parts: [{ text: userPrompt }],
+        },
+      ],
+      generationConfig: {
+        temperature: 0.75,
+        responseMimeType: 'application/json',
+      },
+    }),
+  });
+
+  if (!response.ok) return null;
+
+  const payload = (await response.json()) as {
+    candidates?: Array<{
+      content?: { parts?: Array<{ text?: string }> };
+    }>;
+  };
+
+  return payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ?? null;
+}
+
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') {
     return new Response(JSON.stringify({ error: 'Method not allowed' }), {
@@ -49,12 +127,17 @@ export default async function handler(req: Request): Promise<Response> {
     });
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    return new Response(JSON.stringify({ error: 'GEMINI_API_KEY not configured' }), {
-      status: 503,
-      headers: { 'Content-Type': 'application/json' },
-    });
+  const groqKey = process.env.GROQ_API_KEY;
+  const geminiKey = process.env.GEMINI_API_KEY;
+
+  if (!groqKey && !geminiKey) {
+    return new Response(
+      JSON.stringify({ error: 'No AI API key configured (GROQ_API_KEY or GEMINI_API_KEY)' }),
+      {
+        status: 503,
+        headers: { 'Content-Type': 'application/json' },
+      }
+    );
   }
 
   try {
@@ -81,53 +164,18 @@ export default async function handler(req: Request): Promise<Response> {
       variationSeed: body.variationSeed,
     });
 
-    const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const rawText = groqKey
+      ? await generateWithGroq(groqKey, userPrompt)
+      : await generateWithGemini(geminiKey!, userPrompt);
 
-    const response = await fetch(geminiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: {
-          parts: [{ text: SYSTEM_PROMPT }],
-        },
-        contents: [
-          {
-            role: 'user',
-            parts: [{ text: userPrompt }],
-          },
-        ],
-        generationConfig: {
-          temperature: 0.75,
-          responseMimeType: 'application/json',
-        },
-      }),
-    });
-
-    if (!response.ok) {
-      return new Response(
-        JSON.stringify({ error: `Gemini API error (${response.status})` }),
-        {
-          status: 502,
-          headers: { 'Content-Type': 'application/json' },
-        }
-      );
-    }
-
-    const payload = (await response.json()) as {
-      candidates?: Array<{
-        content?: { parts?: Array<{ text?: string }> };
-      }>;
-    };
-
-    const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
     if (!rawText) {
-      return new Response(JSON.stringify({ error: 'Empty AI response' }), {
+      return new Response(JSON.stringify({ error: 'Empty or failed AI response' }), {
         status: 502,
         headers: { 'Content-Type': 'application/json' },
       });
     }
 
-    const parsed: unknown = JSON.parse(rawText);
+    const parsed: unknown = JSON.parse(stripJsonFences(rawText));
     if (!isValidDevotional(parsed)) {
       return new Response(JSON.stringify({ error: 'Invalid devotional JSON schema' }), {
         status: 502,

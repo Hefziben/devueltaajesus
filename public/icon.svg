@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <rect width="512" height="512" rx="112" fill="#11100F"/>
+  <rect x="28" y="28" width="456" height="456" rx="88" stroke="#C99B6B" stroke-opacity="0.22" stroke-width="4"/>
+  <!-- Minimalist open doorway / home arch -->
+  <path d="M164 388V238C164 176.144 205.19 126 256 126C306.81 126 348 176.144 348 238V388" stroke="#EDE8DF" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M126 388H386" stroke="#C99B6B" stroke-width="18" stroke-linecap="round"/>
+  <!-- Warm light inside the home -->
+  <circle cx="256" cy="242" r="24" fill="#C99B6B"/>
+  <path d="M256 266V344" stroke="#C99B6B" stroke-width="10" stroke-linecap="round" stroke-opacity="0.55"/>
+</svg>

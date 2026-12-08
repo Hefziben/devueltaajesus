@@ -1,0 +1,98 @@
+@import "tailwindcss";
+
+:root,
+html.dark {
+  --bg-canvas: #11100f;
+  --bg-surface: #181715;
+  --bg-subtle: #211f1c;
+  --bg-header: rgba(17, 16, 15, 0.86);
+  --border-hairline: rgba(237, 232, 223, 0.09);
+  --border-strong: rgba(237, 232, 223, 0.17);
+  --ink-primary: #ede8df;
+  --ink-secondary: #b5ada0;
+  --ink-muted: #7c756a;
+  --accent: #c99b6b;
+  --accent-soft: rgba(201, 155, 107, 0.12);
+  --done: #7da37e;
+  --done-soft: rgba(125, 163, 126, 0.13);
+  color-scheme: dark;
+}
+
+html.light {
+  --bg-canvas: #f7f4ee;
+  --bg-surface: #efece4;
+  --bg-subtle: #e5dfd3;
+  --bg-header: rgba(247, 244, 238, 0.88);
+  --border-hairline: rgba(34, 31, 27, 0.09);
+  --border-strong: rgba(34, 31, 27, 0.18);
+  --ink-primary: #221f1b;
+  --ink-secondary: #565047;
+  --ink-muted: #847c71;
+  --accent: #9a6b3e;
+  --accent-soft: rgba(154, 107, 62, 0.1);
+  --done: #4c724f;
+  --done-soft: rgba(76, 114, 79, 0.11);
+  color-scheme: light;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    transition: background-color 240ms ease, color 240ms ease;
+  }
+
+  ::selection {
+    background-color: var(--accent-soft);
+    color: var(--ink-primary);
+  }
+}
+
+.font-editorial {
+  font-family: 'Newsreader', Georgia, 'Times New Roman', serif;
+  font-optical-sizing: auto;
+}
+
+.editorial-fade {
+  animation: editorialFadeIn 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes editorialFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Discreet horizontal scroll without scrollbar clutter on small viewports */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Accessible subtle focus outline */
+button:focus-visible,
+a:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

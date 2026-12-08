@@ -77,7 +77,11 @@ export function DevotionalView({
       </header>
 
       {/* BLOQUE 1: Minuto 1 — Pausa y Oración */}
-      <section aria-labelledby="block-prayer-heading" className="space-y-3.5">
+      <section
+        id="section-prayer"
+        aria-labelledby="block-prayer-heading"
+        className="scroll-mt-20 space-y-3.5"
+      >
         <div className="flex items-baseline justify-between gap-4">
           <h2
             id="block-prayer-heading"
@@ -103,7 +107,11 @@ export function DevotionalView({
       </section>
 
       {/* BLOQUE 2: Minutos 2 y 3 — Lectura Bíblica Enfocada */}
-      <section aria-labelledby="block-scripture-heading" className="space-y-3.5">
+      <section
+        id="section-scripture"
+        aria-labelledby="block-scripture-heading"
+        className="scroll-mt-20 space-y-3.5"
+      >
         <div className="flex items-baseline justify-between gap-4">
           <h2
             id="block-scripture-heading"
@@ -159,7 +167,11 @@ export function DevotionalView({
       </section>
 
       {/* BLOQUE 3: Minuto 4 — Reflexión Pastoral y Teológica */}
-      <section aria-labelledby="block-reflection-heading" className="space-y-3.5">
+      <section
+        id="section-reflection"
+        aria-labelledby="block-reflection-heading"
+        className="scroll-mt-20 space-y-3.5"
+      >
         <div className="flex items-baseline justify-between gap-4">
           <h2
             id="block-reflection-heading"
@@ -182,7 +194,11 @@ export function DevotionalView({
       </section>
 
       {/* BLOQUE 4: Minuto 5 — Plan de Acción y Justicia Social */}
-      <section aria-labelledby="block-action-heading" className="space-y-4">
+      <section
+        id="section-action"
+        aria-labelledby="block-action-heading"
+        className="scroll-mt-20 space-y-4"
+      >
         <div className="flex items-baseline justify-between gap-4">
           <h2
             id="block-action-heading"

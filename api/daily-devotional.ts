@@ -12,7 +12,7 @@ export const config = {
 };
 
 const CEREBRAS_MODEL = 'gpt-oss-120b';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 function isValidFocus(value: unknown): value is FocusOption {
@@ -172,18 +172,18 @@ export default async function handler(req: Request): Promise<Response> {
     });
 
     let rawText: string | null = null;
-    if (cerebrasKey) {
-      rawText = await generateWithOpenAICompatible(
-        'https://api.cerebras.ai/v1/chat/completions',
-        CEREBRAS_MODEL,
-        cerebrasKey,
-        userPrompt
-      );
-    } else if (groqKey) {
+    if (groqKey) {
       rawText = await generateWithOpenAICompatible(
         'https://api.groq.com/openai/v1/chat/completions',
         GROQ_MODEL,
         groqKey,
+        userPrompt
+      );
+    } else if (cerebrasKey) {
+      rawText = await generateWithOpenAICompatible(
+        'https://api.cerebras.ai/v1/chat/completions',
+        CEREBRAS_MODEL,
+        cerebrasKey,
         userPrompt
       );
     } else if (geminiKey) {

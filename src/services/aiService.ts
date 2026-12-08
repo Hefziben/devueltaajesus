@@ -4,7 +4,7 @@ import type { DevotionalSession, FocusOption, SessionSource } from '../types/dev
 import { buildUserPrompt, SYSTEM_PROMPT } from './promptBuilder';
 
 const CEREBRAS_MODEL = 'gpt-oss-120b';
-const GROQ_MODEL = 'llama-3.3-70b-versatile';
+const GROQ_MODEL = 'openai/gpt-oss-120b';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 export interface GenerateResult {
@@ -250,16 +250,6 @@ export async function generateDailyDevotional(params: {
       return { session: fromEdge, source: 'ai' };
     }
 
-    const fromCerebras = await fetchFromOpenAICompatibleClient(
-      'https://api.cerebras.ai/v1/chat/completions',
-      CEREBRAS_MODEL,
-      import.meta.env.VITE_CEREBRAS_API_KEY,
-      requestParams
-    );
-    if (fromCerebras) {
-      return { session: fromCerebras, source: 'ai' };
-    }
-
     const fromGroq = await fetchFromOpenAICompatibleClient(
       'https://api.groq.com/openai/v1/chat/completions',
       GROQ_MODEL,
@@ -268,6 +258,16 @@ export async function generateDailyDevotional(params: {
     );
     if (fromGroq) {
       return { session: fromGroq, source: 'ai' };
+    }
+
+    const fromCerebras = await fetchFromOpenAICompatibleClient(
+      'https://api.cerebras.ai/v1/chat/completions',
+      CEREBRAS_MODEL,
+      import.meta.env.VITE_CEREBRAS_API_KEY,
+      requestParams
+    );
+    if (fromCerebras) {
+      return { session: fromCerebras, source: 'ai' };
     }
 
     const fromGemini = await fetchFromGeminiClient(requestParams);

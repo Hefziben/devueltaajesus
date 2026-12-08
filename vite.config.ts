@@ -11,6 +11,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png'],
       manifest: {
+        id: '/',
         name: 'Casa — 5 Minutos',
         short_name: 'Casa',
         description:
@@ -22,16 +23,19 @@ export default defineConfig({
         lang: 'es',
         start_url: '/',
         scope: '/',
+        categories: ['lifestyle', 'books'],
         icons: [
           {
             src: '/icon-192.png',
             sizes: '192x192',
             type: 'image/png',
+            purpose: 'any',
           },
           {
             src: '/icon-512.png',
             sizes: '512x512',
             type: 'image/png',
+            purpose: 'any',
           },
           {
             src: '/icon-512.png',

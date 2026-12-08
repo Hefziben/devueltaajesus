@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Moon, Pause, Play, RotateCcw, Sun, WifiOff } from 'lucide-react';
+import { Download, Moon, Pause, Play, RotateCcw, Sun, WifiOff } from 'lucide-react';
 import type { ThemeMode } from '../types/devotional';
 
 const FIVE_MINUTES_SECONDS = 5 * 60;
@@ -8,6 +8,8 @@ interface TopBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
   isOffline: boolean;
+  canInstall: boolean;
+  onInstall: () => void;
 }
 
 function formatTimer(secondsLeft: number): string {
@@ -16,7 +18,13 @@ function formatTimer(secondsLeft: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function TopBar({ theme, onToggleTheme, isOffline }: TopBarProps) {
+export function TopBar({
+  theme,
+  onToggleTheme,
+  isOffline,
+  canInstall,
+  onInstall,
+}: TopBarProps) {
   const [secondsLeft, setSecondsLeft] = useState(FIVE_MINUTES_SECONDS);
   const [isRunning, setIsRunning] = useState(false);
 
@@ -79,8 +87,27 @@ export function TopBar({ theme, onToggleTheme, isOffline }: TopBarProps) {
           </span>
         </div>
 
-        {/* Right controls: optional subtle timer + offline whisper + theme toggle */}
+        {/* Right controls: install app + optional subtle timer + offline whisper + theme toggle */}
         <div className="flex items-center gap-2 sm:gap-3">
+          {canInstall && (
+            <button
+              id="pwa-install-btn"
+              type="button"
+              onClick={onInstall}
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-85"
+              style={{
+                backgroundColor: 'var(--accent-soft)',
+                border: '1px solid var(--accent)',
+                color: 'var(--accent)',
+              }}
+              aria-label="Instalar aplicación Casa en tu dispositivo"
+              title="Instalar Casa en tu pantalla de inicio"
+            >
+              <Download className="h-3 w-3" aria-hidden="true" />
+              <span>Instalar</span>
+            </button>
+          )}
+
           {isOffline && (
             <span
               className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-medium"

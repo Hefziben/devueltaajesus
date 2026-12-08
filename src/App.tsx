@@ -4,7 +4,9 @@ import { DevotionalView } from './components/DevotionalView';
 import { FocusBar } from './components/FocusBar';
 import { TopBar } from './components/TopBar';
 import { getFallbackDevotional } from './data/fallbackDevotionals';
+import { usePwaInstall } from './hooks/usePwaInstall';
 import { generateDailyDevotional } from './services/aiService';
+import { initPwaAutoUpdate } from './services/pwaUpdater';
 import {
   addDaysToDateString,
   formatSpanishDate,
@@ -56,6 +58,13 @@ export function App() {
   });
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [regenerateCounter, setRegenerateCounter] = useState<number>(0);
+  const [isUpdatingApp, setIsUpdatingApp] = useState<boolean>(false);
+  const { canInstall, install } = usePwaInstall();
+
+  // Check for PWA updates on every open, resume (visibilitychange), focus, and reconnect
+  useEffect(() => {
+    initPwaAutoUpdate(() => setIsUpdatingApp(true));
+  }, []);
 
   // Sync theme to <html> class & <meta name="theme-color">
   useEffect(() => {
@@ -195,6 +204,8 @@ export function App() {
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
         isOffline={isOffline}
+        canInstall={canInstall}
+        onInstall={() => void install()}
       />
 
       <main className="mx-auto w-full max-w-[650px] flex-1 px-5 pt-6 pb-16 sm:px-6 sm:pt-8">
@@ -282,9 +293,11 @@ export function App() {
             Sin rachas. Sin culpa. Solo cinco minutos en Casa.
           </p>
           <p style={{ color: 'var(--ink-muted)' }}>
-            {source === 'ai'
-              ? 'Generado con IA · Guardado offline'
-              : 'Dosis local lista offline'}
+            {isUpdatingApp
+              ? 'Actualizando a la versión más reciente...'
+              : source === 'ai'
+                ? 'Generado con IA · Guardado offline'
+                : 'Dosis local lista offline'}
           </p>
         </div>
       </footer>

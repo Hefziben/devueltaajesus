@@ -3,6 +3,7 @@ import { getReadingPlanEntry } from '../data/readingPlan';
 import type { DevotionalSession, FocusOption, SessionSource } from '../types/devotional';
 import { buildUserPrompt, SYSTEM_PROMPT } from './promptBuilder';
 
+const CEREBRAS_MODEL = 'llama-3.3-70b';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
@@ -81,13 +82,17 @@ async function fetchFromEdgeFunction(params: {
   }
 }
 
-async function fetchFromGroqClient(params: {
-  dayNumber: number;
-  date: string;
-  focus: FocusOption;
-  variationSeed?: string;
-}): Promise<DevotionalSession | null> {
-  const apiKey = import.meta.env.VITE_GROQ_API_KEY as string | undefined;
+async function fetchFromOpenAICompatibleClient(
+  endpoint: string,
+  model: string,
+  apiKey: string | undefined,
+  params: {
+    dayNumber: number;
+    date: string;
+    focus: FocusOption;
+    variationSeed?: string;
+  }
+): Promise<DevotionalSession | null> {
   if (!apiKey || apiKey.trim().length === 0) return null;
 
   try {
@@ -103,7 +108,7 @@ async function fetchFromGroqClient(params: {
     const controller = new AbortController();
     const timeout = window.setTimeout(() => controller.abort(), 16000);
 
-    const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    const response = await fetch(endpoint, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -111,7 +116,7 @@ async function fetchFromGroqClient(params: {
       },
       signal: controller.signal,
       body: JSON.stringify({
-        model: GROQ_MODEL,
+        model,
         temperature: 0.75,
         response_format: { type: 'json_object' },
         messages: [
@@ -224,8 +229,8 @@ async function fetchFromGeminiClient(params: {
  * Generates today's 5-minute devotional session.
  * Priority:
  * 1. Serverless Edge Function (/api/daily-devotional)
- * 2. Direct Groq API via VITE_GROQ_API_KEY (llama-3.3-70b-versatile)
- * 3. Direct Gemini API via VITE_GEMINI_API_KEY (optional)
+ * 2. Direct Cerebras Cloud API via VITE_CEREBRAS_API_KEY (llama-3.3-70b)
+ * 3. Optional Groq / Gemini client fallback
  * 4. Instant local offline fallback (first 7 days preloaded + focus variations)
  */
 export async function generateDailyDevotional(params: {
@@ -237,34 +242,35 @@ export async function generateDailyDevotional(params: {
   const { dayNumber, date, focus, regenerateCount = 0 } = params;
   const variationSeed =
     regenerateCount > 0 ? `${date}-${focus}-${regenerateCount}` : undefined;
+  const requestParams = { dayNumber, date, focus, variationSeed };
 
   if (typeof navigator !== 'undefined' && navigator.onLine) {
-    const fromEdge = await fetchFromEdgeFunction({
-      dayNumber,
-      date,
-      focus,
-      variationSeed,
-    });
+    const fromEdge = await fetchFromEdgeFunction(requestParams);
     if (fromEdge) {
       return { session: fromEdge, source: 'ai' };
     }
 
-    const fromGroq = await fetchFromGroqClient({
-      dayNumber,
-      date,
-      focus,
-      variationSeed,
-    });
+    const fromCerebras = await fetchFromOpenAICompatibleClient(
+      'https://api.cerebras.ai/v1/chat/completions',
+      CEREBRAS_MODEL,
+      import.meta.env.VITE_CEREBRAS_API_KEY,
+      requestParams
+    );
+    if (fromCerebras) {
+      return { session: fromCerebras, source: 'ai' };
+    }
+
+    const fromGroq = await fetchFromOpenAICompatibleClient(
+      'https://api.groq.com/openai/v1/chat/completions',
+      GROQ_MODEL,
+      import.meta.env.VITE_GROQ_API_KEY,
+      requestParams
+    );
     if (fromGroq) {
       return { session: fromGroq, source: 'ai' };
     }
 
-    const fromGemini = await fetchFromGeminiClient({
-      dayNumber,
-      date,
-      focus,
-      variationSeed,
-    });
+    const fromGemini = await fetchFromGeminiClient(requestParams);
     if (fromGemini) {
       return { session: fromGemini, source: 'ai' };
     }

@@ -11,6 +11,7 @@ export const config = {
   runtime: 'edge',
 };
 
+const CEREBRAS_MODEL = 'llama-3.3-70b';
 const GROQ_MODEL = 'llama-3.3-70b-versatile';
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
@@ -50,18 +51,20 @@ function stripJsonFences(text: string): string {
   return trimmed;
 }
 
-async function generateWithGroq(
+async function generateWithOpenAICompatible(
+  endpoint: string,
+  model: string,
   apiKey: string,
   userPrompt: string
 ): Promise<string | null> {
-  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+  const response = await fetch(endpoint, {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       Authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      model: GROQ_MODEL,
+      model,
       temperature: 0.75,
       response_format: { type: 'json_object' },
       messages: [
@@ -127,12 +130,16 @@ export default async function handler(req: Request): Promise<Response> {
     });
   }
 
+  const cerebrasKey = process.env.CEREBRAS_API_KEY;
   const groqKey = process.env.GROQ_API_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
 
-  if (!groqKey && !geminiKey) {
+  if (!cerebrasKey && !groqKey && !geminiKey) {
     return new Response(
-      JSON.stringify({ error: 'No AI API key configured (GROQ_API_KEY or GEMINI_API_KEY)' }),
+      JSON.stringify({
+        error:
+          'No AI API key configured (CEREBRAS_API_KEY, GROQ_API_KEY, or GEMINI_API_KEY)',
+      }),
       {
         status: 503,
         headers: { 'Content-Type': 'application/json' },
@@ -164,9 +171,24 @@ export default async function handler(req: Request): Promise<Response> {
       variationSeed: body.variationSeed,
     });
 
-    const rawText = groqKey
-      ? await generateWithGroq(groqKey, userPrompt)
-      : await generateWithGemini(geminiKey!, userPrompt);
+    let rawText: string | null = null;
+    if (cerebrasKey) {
+      rawText = await generateWithOpenAICompatible(
+        'https://api.cerebras.ai/v1/chat/completions',
+        CEREBRAS_MODEL,
+        cerebrasKey,
+        userPrompt
+      );
+    } else if (groqKey) {
+      rawText = await generateWithOpenAICompatible(
+        'https://api.groq.com/openai/v1/chat/completions',
+        GROQ_MODEL,
+        groqKey,
+        userPrompt
+      );
+    } else if (geminiKey) {
+      rawText = await generateWithGemini(geminiKey, userPrompt);
+    }
 
     if (!rawText) {
       return new Response(JSON.stringify({ error: 'Empty or failed AI response' }), {

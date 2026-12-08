@@ -22,14 +22,14 @@ npm run dev
 
 La app funciona **de inmediato sin API key** gracias a los primeros 7 días precargados localmente (`src/data/fallbackDevotionals.ts`) y al cacheado *offline-first* con `vite-plugin-pwa`.
 
-## Configuración de IA (Groq — `llama-3.3-70b-versatile`)
-Copia `.env.example` a `.env.local` y configura tu clave de Groq:
+## Configuración de IA (Cerebras Cloud — `llama-3.3-70b`)
+Copia `.env.example` a `.env.local` y configura tu clave de [cloud.cerebras.ai](https://cloud.cerebras.ai):
 
 - **Recomendado (Vercel Edge Function `/api/daily-devotional`):**
-  Define `GROQ_API_KEY` en las variables de entorno de tu proyecto en Vercel.
+  Define `CEREBRAS_API_KEY` en las variables de entorno de tu proyecto en Vercel.
 - **Modo local / cliente directo:**
-  Define `VITE_GROQ_API_KEY` en `.env.local` (ignorado por Git).
-- *(Opcional)* También se mantiene compatibilidad con `GEMINI_API_KEY` / `VITE_GEMINI_API_KEY`.
+  Define `VITE_CEREBRAS_API_KEY` en `.env.local` (ignorado por Git).
+- *(Opcional)* También se mantiene compatibilidad con `GROQ_API_KEY` y `GEMINI_API_KEY`.
 
 ## Build de producción (PWA)
 

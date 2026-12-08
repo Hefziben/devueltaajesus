@@ -22,7 +22,7 @@ npm run dev
 
 La app funciona **de inmediato sin API key** gracias a los primeros 7 días precargados localmente (`src/data/fallbackDevotionals.ts`) y al cacheado *offline-first* con `vite-plugin-pwa`.
 
-## Configuración de IA (Cerebras Cloud — `llama-3.3-70b`)
+## Configuración de IA (Cerebras Cloud — `gpt-oss-120b`)
 Copia `.env.example` a `.env.local` y configura tu clave de [cloud.cerebras.ai](https://cloud.cerebras.ai):
 
 - **Recomendado (Vercel Edge Function `/api/daily-devotional`):**

@@ -1,6 +1,11 @@
 import { getFallbackDevotional } from '../data/fallbackDevotionals';
 import { getReadingPlanEntry } from '../data/readingPlan';
-import type { DevotionalSession, FocusOption, SessionSource } from '../types/devotional';
+import type {
+  DevotionalSession,
+  FocusOption,
+  SessionDuration,
+  SessionSource,
+} from '../types/devotional';
 import { buildUserPrompt, SYSTEM_PROMPT } from './promptBuilder';
 
 const CEREBRAS_MODEL = 'gpt-oss-120b';
@@ -10,6 +15,14 @@ const GEMINI_MODEL = 'gemini-2.5-flash';
 export interface GenerateResult {
   session: DevotionalSession;
   source: SessionSource;
+}
+
+interface RequestParams {
+  dayNumber: number;
+  date: string;
+  focus: FocusOption;
+  duration: SessionDuration;
+  variationSeed?: string;
 }
 
 function isValidDevotionalSession(data: unknown): data is DevotionalSession {
@@ -44,15 +57,12 @@ function stripJsonFences(text: string): string {
   return trimmed;
 }
 
-async function fetchFromEdgeFunction(params: {
-  dayNumber: number;
-  date: string;
-  focus: FocusOption;
-  variationSeed?: string;
-}): Promise<DevotionalSession | null> {
+async function fetchFromEdgeFunction(
+  params: RequestParams
+): Promise<DevotionalSession | null> {
   try {
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 14000);
+    const timeout = window.setTimeout(() => controller.abort(), 16000);
 
     const response = await fetch('/api/daily-devotional', {
       method: 'POST',
@@ -76,6 +86,7 @@ async function fetchFromEdgeFunction(params: {
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
+      duration: params.duration,
     };
   } catch {
     return null;
@@ -86,12 +97,7 @@ async function fetchFromOpenAICompatibleClient(
   endpoint: string,
   model: string,
   apiKey: string | undefined,
-  params: {
-    dayNumber: number;
-    date: string;
-    focus: FocusOption;
-    variationSeed?: string;
-  }
+  params: RequestParams
 ): Promise<DevotionalSession | null> {
   if (!apiKey || apiKey.trim().length === 0) return null;
 
@@ -101,12 +107,13 @@ async function fetchFromOpenAICompatibleClient(
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
+      duration: params.duration,
       planEntry,
       variationSeed: params.variationSeed,
     });
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 16000);
+    const timeout = window.setTimeout(() => controller.abort(), 18000);
 
     const response = await fetch(endpoint, {
       method: 'POST',
@@ -147,18 +154,16 @@ async function fetchFromOpenAICompatibleClient(
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
+      duration: params.duration,
     };
   } catch {
     return null;
   }
 }
 
-async function fetchFromGeminiClient(params: {
-  dayNumber: number;
-  date: string;
-  focus: FocusOption;
-  variationSeed?: string;
-}): Promise<DevotionalSession | null> {
+async function fetchFromGeminiClient(
+  params: RequestParams
+): Promise<DevotionalSession | null> {
   const apiKey = import.meta.env.VITE_GEMINI_API_KEY as string | undefined;
   if (!apiKey || apiKey.trim().length === 0) return null;
 
@@ -168,12 +173,13 @@ async function fetchFromGeminiClient(params: {
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
+      duration: params.duration,
       planEntry,
       variationSeed: params.variationSeed,
     });
 
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 16000);
+    const timeout = window.setTimeout(() => controller.abort(), 18000);
 
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey.trim())}`;
 
@@ -219,6 +225,7 @@ async function fetchFromGeminiClient(params: {
       dayNumber: params.dayNumber,
       date: params.date,
       focus: params.focus,
+      duration: params.duration,
     };
   } catch {
     return null;
@@ -226,23 +233,25 @@ async function fetchFromGeminiClient(params: {
 }
 
 /**
- * Generates today's 5-minute devotional session.
- * Priority:
- * 1. Serverless Edge Function (/api/daily-devotional)
- * 2. Direct Cerebras Cloud API via VITE_CEREBRAS_API_KEY (llama-3.3-70b)
- * 3. Optional Groq / Gemini client fallback
- * 4. Instant local offline fallback (first 7 days preloaded + focus variations)
+ * Generates today's devotional session for the chosen duration (5, 15, 30, or 60 min).
  */
 export async function generateDailyDevotional(params: {
   dayNumber: number;
   date: string;
   focus: FocusOption;
+  duration?: SessionDuration;
   regenerateCount?: number;
 }): Promise<GenerateResult> {
-  const { dayNumber, date, focus, regenerateCount = 0 } = params;
+  const { dayNumber, date, focus, duration = 5, regenerateCount = 0 } = params;
   const variationSeed =
-    regenerateCount > 0 ? `${date}-${focus}-${regenerateCount}` : undefined;
-  const requestParams = { dayNumber, date, focus, variationSeed };
+    regenerateCount > 0 ? `${date}-${focus}-${duration}-${regenerateCount}` : undefined;
+  const requestParams: RequestParams = {
+    dayNumber,
+    date,
+    focus,
+    duration,
+    variationSeed,
+  };
 
   if (typeof navigator !== 'undefined' && navigator.onLine) {
     const fromEdge = await fetchFromEdgeFunction(requestParams);
@@ -277,7 +286,7 @@ export async function generateDailyDevotional(params: {
   }
 
   return {
-    session: getFallbackDevotional(dayNumber, date, focus, regenerateCount),
+    session: getFallbackDevotional(dayNumber, date, focus, regenerateCount, duration),
     source: 'fallback',
   };
 }

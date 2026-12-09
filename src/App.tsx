@@ -20,9 +20,11 @@ import {
   saveTheme,
 } from './services/storage';
 import {
+  DEFAULT_DURATION,
   DEFAULT_FOCUS,
   type DevotionalSession,
   type FocusOption,
+  type SessionDuration,
   type SessionSource,
   type ThemeMode,
 } from './types/devotional';
@@ -38,6 +40,9 @@ export function App() {
   const [activeDate, setActiveDate] = useState<string>(todayDate);
   const dayNumber = getDayNumberForDate(activeDate);
 
+  // Always opens directly into the 5-minute default session; user may expand to 15/30/60
+  const [duration, setDuration] = useState<SessionDuration>(DEFAULT_DURATION);
+
   const [focus, setFocus] = useState<FocusOption>(
     () => getDailyProgress(todayDate).focus ?? DEFAULT_FOCUS
   );
@@ -48,13 +53,19 @@ export function App() {
 
   const [session, setSession] = useState<DevotionalSession>(() => {
     const initialFocus = getDailyProgress(todayDate).focus ?? DEFAULT_FOCUS;
-    const cached = getCachedSession(todayDate, initialFocus);
+    const cached = getCachedSession(todayDate, initialFocus, DEFAULT_DURATION);
     if (cached) return cached.session;
-    return getFallbackDevotional(getDayNumberForDate(todayDate), todayDate, initialFocus);
+    return getFallbackDevotional(
+      getDayNumberForDate(todayDate),
+      todayDate,
+      initialFocus,
+      0,
+      DEFAULT_DURATION
+    );
   });
   const [source, setSource] = useState<SessionSource>(() => {
     const initialFocus = getDailyProgress(todayDate).focus ?? DEFAULT_FOCUS;
-    return getCachedSession(todayDate, initialFocus)?.source ?? 'fallback';
+    return getCachedSession(todayDate, initialFocus, DEFAULT_DURATION)?.source ?? 'fallback';
   });
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [regenerateCounter, setRegenerateCounter] = useState<number>(0);
@@ -99,13 +110,14 @@ export function App() {
     async (
       targetDate: string,
       targetFocus: FocusOption,
+      targetDuration: SessionDuration,
       options: { forceRegenerate?: boolean; regenCount?: number } = {}
     ) => {
       const targetDayNumber = getDayNumberForDate(targetDate);
       const { forceRegenerate = false, regenCount = 0 } = options;
 
       if (!forceRegenerate) {
-        const cached = getCachedSession(targetDate, targetFocus);
+        const cached = getCachedSession(targetDate, targetFocus, targetDuration);
         if (cached) {
           setSession(cached.session);
           setSource(cached.source);
@@ -119,6 +131,7 @@ export function App() {
           dayNumber: targetDayNumber,
           date: targetDate,
           focus: targetFocus,
+          duration: targetDuration,
           regenerateCount: regenCount,
         });
         setSession(result.session);
@@ -133,7 +146,7 @@ export function App() {
 
   // Initial load for today (hydrates cache or fetches AI/fallback once)
   useEffect(() => {
-    void loadSession(activeDate, focus);
+    void loadSession(activeDate, focus, duration);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -144,7 +157,7 @@ export function App() {
     setNote(progress.note);
     setFocus(progress.focus);
     setRegenerateCounter(0);
-    void loadSession(nextDate, progress.focus);
+    void loadSession(nextDate, progress.focus, duration);
   };
 
   const handleSelectFocus = (nextFocus: FocusOption) => {
@@ -157,13 +170,20 @@ export function App() {
       focus: nextFocus,
       updatedAt: new Date().toISOString(),
     });
-    void loadSession(activeDate, nextFocus);
+    void loadSession(activeDate, nextFocus, duration);
+  };
+
+  const handleSelectDuration = (nextDuration: SessionDuration) => {
+    if (nextDuration === duration) return;
+    setDuration(nextDuration);
+    setRegenerateCounter(0);
+    void loadSession(activeDate, focus, nextDuration);
   };
 
   const handleRegenerate = () => {
     const nextCount = regenerateCounter + 1;
     setRegenerateCounter(nextCount);
-    void loadSession(activeDate, focus, {
+    void loadSession(activeDate, focus, duration, {
       forceRegenerate: true,
       regenCount: nextCount,
     });
@@ -206,6 +226,7 @@ export function App() {
         isOffline={isOffline}
         canInstall={canInstall}
         onInstall={() => void install()}
+        duration={duration}
       />
 
       <main className="mx-auto w-full max-w-[650px] flex-1 px-5 pt-6 pb-16 sm:px-6 sm:pt-8">
@@ -263,19 +284,22 @@ export function App() {
           </div>
         </div>
 
-        {/* Discreet 4-state quick personalization bar */}
+        {/* Discreet 4-state quick personalization bar + 5/15/30/60 min expander */}
         <div className="mb-6">
           <FocusBar
             selectedFocus={focus}
+            selectedDuration={duration}
             onSelectFocus={handleSelectFocus}
+            onSelectDuration={handleSelectDuration}
             onRegenerate={handleRegenerate}
             isLoading={isLoading}
           />
         </div>
 
-        {/* Single epicenter: the 5-minute devotional session */}
+        {/* Single epicenter: the devotional session */}
         <DevotionalView
           session={session}
+          duration={duration}
           completed={completed}
           note={note}
           isLoading={isLoading}
@@ -290,7 +314,7 @@ export function App() {
       >
         <div className="flex flex-col gap-1.5 text-xs sm:flex-row sm:items-center sm:justify-between">
           <p style={{ color: 'var(--ink-muted)' }}>
-            Sin rachas. Sin culpa. Solo cinco minutos en Casa.
+            Sin rachas. Sin culpa. Solo tu tiempo en Casa.
           </p>
           <p style={{ color: 'var(--ink-muted)' }}>
             {isUpdatingApp

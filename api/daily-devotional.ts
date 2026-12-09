@@ -1,10 +1,13 @@
 import { getReadingPlanEntry } from '../src/data/readingPlan';
 import { buildUserPrompt, SYSTEM_PROMPT } from '../src/services/promptBuilder';
 import {
+  DEFAULT_DURATION,
   DEFAULT_FOCUS,
   FOCUS_OPTIONS,
+  isValidDuration,
   type DevotionalSession,
   type FocusOption,
+  type SessionDuration,
 } from '../src/types/devotional';
 
 export const config = {
@@ -152,6 +155,7 @@ export default async function handler(req: Request): Promise<Response> {
       dayNumber?: number;
       date?: string;
       focus?: string;
+      duration?: number;
       variationSeed?: string;
     };
 
@@ -161,12 +165,16 @@ export default async function handler(req: Request): Promise<Response> {
         ? body.date
         : new Date().toISOString().slice(0, 10);
     const focus: FocusOption = isValidFocus(body.focus) ? body.focus : DEFAULT_FOCUS;
+    const duration: SessionDuration = isValidDuration(body.duration)
+      ? body.duration
+      : DEFAULT_DURATION;
     const planEntry = getReadingPlanEntry(dayNumber);
 
     const userPrompt = buildUserPrompt({
       dayNumber,
       date,
       focus,
+      duration,
       planEntry,
       variationSeed: body.variationSeed,
     });
@@ -210,6 +218,7 @@ export default async function handler(req: Request): Promise<Response> {
       dayNumber,
       date,
       focus,
+      duration,
     };
 
     return new Response(JSON.stringify(normalized), {

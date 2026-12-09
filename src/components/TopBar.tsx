@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Bell,
   Download,
@@ -12,10 +12,12 @@ import {
   WifiOff,
   X,
 } from 'lucide-react';
-import type { ThemeMode } from '../types/devotional';
+import {
+  DURATION_BREAKDOWNS,
+  type SessionDuration,
+  type ThemeMode,
+} from '../types/devotional';
 import { playGentleChime } from '../utils/sectionChime';
-
-const FIVE_MINUTES_SECONDS = 5 * 60;
 
 interface SectionMilestone {
   remainingSeconds: number;
@@ -26,49 +28,43 @@ interface SectionMilestone {
   isFinal?: boolean;
 }
 
-/**
- * Exact section milestones along the 5-minute countdown:
- * - 04:00 left (1 min elapsed): End of Minuto 1 (Pausa y Oración)
- * - 02:00 left (3 min elapsed): End of Minutos 2 y 3 (Lectura Bíblica)
- * - 01:00 left (4 min elapsed): End of Minuto 4 (Reflexión)
- * - 00:00 left (5 min elapsed): End of Minuto 5 (Acción y Justicia Social)
- */
-const SECTION_MILESTONES: Record<number, SectionMilestone> = {
-  240: {
-    remainingSeconds: 240,
-    title: 'Minuto 1 completado',
-    subtitle: 'Continúa con la Lectura Bíblica Enfocada (2 min).',
-    nextSectionId: 'section-scripture',
-    nextLabel: 'Ir a Lectura',
-  },
-  120: {
-    remainingSeconds: 120,
-    title: 'Minutos 2 y 3 completados',
-    subtitle: 'Pasa a la Reflexión pastoral (1 min).',
-    nextSectionId: 'section-reflection',
-    nextLabel: 'Ir a Reflexión',
-  },
-  60: {
-    remainingSeconds: 60,
-    title: 'Minuto 4 completado',
-    subtitle: 'Cierra con tu Acción de hoy y Justicia Social (1 min).',
-    nextSectionId: 'section-action',
-    nextLabel: 'Ir a Acción',
-  },
-  0: {
-    remainingSeconds: 0,
-    title: '5 minutos en Casa completados',
-    subtitle: 'Lleva hoy esta palabra a tu entorno real.',
-    isFinal: true,
-  },
-};
+function buildMilestonesForDuration(
+  duration: SessionDuration
+): Record<number, SectionMilestone> {
+  const b = DURATION_BREAKDOWNS[duration];
+  const afterPrayer = (b.total - b.prayer) * 60;
+  const afterScripture = (b.total - b.prayer - b.scripture) * 60;
+  const afterReflection = b.action * 60;
 
-interface TopBarProps {
-  theme: ThemeMode;
-  onToggleTheme: () => void;
-  isOffline: boolean;
-  canInstall: boolean;
-  onInstall: () => void;
+  return {
+    [afterPrayer]: {
+      remainingSeconds: afterPrayer,
+      title: `Pausa y Oración completada (${b.prayer} min)`,
+      subtitle: `Continúa con la Lectura Bíblica Enfocada (${b.scripture} min).`,
+      nextSectionId: 'section-scripture',
+      nextLabel: 'Ir a Lectura',
+    },
+    [afterScripture]: {
+      remainingSeconds: afterScripture,
+      title: `Lectura Bíblica completada (${b.scripture} min)`,
+      subtitle: `Pasa a la Reflexión pastoral (${b.reflection} min).`,
+      nextSectionId: 'section-reflection',
+      nextLabel: 'Ir a Reflexión',
+    },
+    [afterReflection]: {
+      remainingSeconds: afterReflection,
+      title: `Reflexión completada (${b.reflection} min)`,
+      subtitle: `Cierra con tu Acción de hoy y Justicia Social (${b.action} min).`,
+      nextSectionId: 'section-action',
+      nextLabel: 'Ir a Acción',
+    },
+    0: {
+      remainingSeconds: 0,
+      title: `${b.total} minutos en Casa completados`,
+      subtitle: 'Lleva hoy esta palabra a tu entorno real.',
+      isFinal: true,
+    },
+  };
 }
 
 function formatTimer(secondsLeft: number): string {
@@ -77,14 +73,31 @@ function formatTimer(secondsLeft: number): string {
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
 }
 
-export function TopBar({
+interface TopBarProps {
+  theme: ThemeMode;
+  onToggleTheme: () => void;
+  isOffline: boolean;
+  canInstall: boolean;
+  onInstall: () => void;
+  duration: SessionDuration;
+}
+
+interface TopBarInnerProps extends TopBarProps {
+  duration: SessionDuration;
+}
+
+function TopBarInner({
   theme,
   onToggleTheme,
   isOffline,
   canInstall,
   onInstall,
-}: TopBarProps) {
-  const [secondsLeft, setSecondsLeft] = useState(FIVE_MINUTES_SECONDS);
+  duration,
+}: TopBarInnerProps) {
+  const totalSeconds = duration * 60;
+  const milestones = useMemo(() => buildMilestonesForDuration(duration), [duration]);
+
+  const [secondsLeft, setSecondsLeft] = useState(totalSeconds);
   const [isRunning, setIsRunning] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [activeAlert, setActiveAlert] = useState<SectionMilestone | null>(null);
@@ -109,7 +122,7 @@ export function TopBar({
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         const next = Math.max(0, prev - 1);
-        const milestone = SECTION_MILESTONES[next];
+        const milestone = milestones[next];
 
         if (milestone) {
           setActiveAlert(milestone);
@@ -132,15 +145,15 @@ export function TopBar({
     }, 1000);
 
     return () => window.clearInterval(id);
-  }, [isRunning]);
+  }, [isRunning, milestones]);
 
-  const elapsedRatio = (FIVE_MINUTES_SECONDS - secondsLeft) / FIVE_MINUTES_SECONDS;
-  const hasStarted = secondsLeft < FIVE_MINUTES_SECONDS;
+  const elapsedRatio = (totalSeconds - secondsLeft) / totalSeconds;
+  const hasStarted = secondsLeft < totalSeconds;
   const isFinished = secondsLeft === 0;
 
   const handleToggleTimer = () => {
     if (isFinished) {
-      setSecondsLeft(FIVE_MINUTES_SECONDS);
+      setSecondsLeft(totalSeconds);
       setActiveAlert(null);
       setIsRunning(true);
       return;
@@ -150,7 +163,7 @@ export function TopBar({
 
   const handleResetTimer = () => {
     setIsRunning(false);
-    setSecondsLeft(FIVE_MINUTES_SECONDS);
+    setSecondsLeft(totalSeconds);
     setActiveAlert(null);
   };
 
@@ -181,14 +194,14 @@ export function TopBar({
               Casa
             </span>
             <span
-              className="text-xs tracking-wide"
+              className="text-xs tracking-wide tabular-nums"
               style={{ color: 'var(--ink-muted)' }}
             >
-              5 minutos
+              {duration} minutos
             </span>
           </div>
 
-          {/* Right controls: install app + optional subtle timer + offline whisper + theme toggle */}
+          {/* Right controls: install app + dynamic timer + offline whisper + theme toggle */}
           <div className="flex items-center gap-2 sm:gap-3">
             {canInstall && (
               <button
@@ -223,7 +236,7 @@ export function TopBar({
               </span>
             )}
 
-            {/* Subtle optional 5-minute timer with section alerts */}
+            {/* Dynamic optional timer with section alerts */}
             <div
               className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-colors"
               style={{
@@ -245,10 +258,10 @@ export function TopBar({
                 }}
                 aria-label={
                   isRunning
-                    ? 'Pausar temporizador de 5 minutos'
-                    : 'Iniciar temporizador de 5 minutos'
+                    ? `Pausar temporizador de ${duration} minutos`
+                    : `Iniciar temporizador de ${duration} minutos`
                 }
-                title="Temporizador opcional de 5 minutos con avisos por sección"
+                title={`Temporizador opcional de ${duration} minutos con avisos por sección`}
               >
                 {isRunning ? (
                   <Pause className="h-3 w-3" aria-hidden="true" />
@@ -404,4 +417,8 @@ export function TopBar({
       )}
     </>
   );
+}
+
+export function TopBar(props: TopBarProps) {
+  return <TopBarInner key={props.duration} {...props} />;
 }

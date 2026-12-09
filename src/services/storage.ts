@@ -72,16 +72,21 @@ export function getDayNumberForDate(targetDate: string): number {
   return wrapped + 1;
 }
 
-function sessionStorageKey(date: string, focus: FocusOption): string {
-  return `${KEYS.SESSIONS_PREFIX}${date}__${focus}`;
+function sessionStorageKey(
+  date: string,
+  focus: FocusOption,
+  duration: number = 5
+): string {
+  return `${KEYS.SESSIONS_PREFIX}${date}__${focus}__${duration}m`;
 }
 
 export function getCachedSession(
   date: string,
-  focus: FocusOption
+  focus: FocusOption,
+  duration: number = 5
 ): CachedDevotional | null {
   try {
-    const raw = localStorage.getItem(sessionStorageKey(date, focus));
+    const raw = localStorage.getItem(sessionStorageKey(date, focus, duration));
     if (!raw) return null;
     const parsed = JSON.parse(raw) as CachedDevotional;
     if (!parsed?.session?.title || !parsed?.session?.minutes2_3_scripture) {
@@ -104,7 +109,7 @@ export function saveCachedSession(
       savedAt: new Date().toISOString(),
     };
     localStorage.setItem(
-      sessionStorageKey(session.date, session.focus),
+      sessionStorageKey(session.date, session.focus, session.duration ?? 5),
       JSON.stringify(payload)
     );
   } catch {

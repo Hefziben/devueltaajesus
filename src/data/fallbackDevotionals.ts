@@ -1,10 +1,17 @@
-import type { DevotionalSession, FocusOption } from '../types/devotional';
+import type {
+  DeepeningBlock,
+  DevotionalSession,
+  FocusOption,
+  SessionDuration,
+} from '../types/devotional';
 
-type BaseDayTemplate = Omit<DevotionalSession, 'date' | 'focus'>;
+type BaseDayTemplate = Omit<DevotionalSession, 'date' | 'focus' | 'duration'> & {
+  fullDeepening: Required<DeepeningBlock>;
+};
 
 /**
- * First 7 days preloaded locally so Casa works immediately offline
- * and without requiring an API key on first launch.
+ * First 7 days preloaded locally with complete deepening insights so Casa
+ * works immediately offline across 5, 15, 30, and 60 minute sessions.
  */
 const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
   {
@@ -26,12 +33,44 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'Practicar la bienvenida incondicional rompe la cultura del descarte y hace tangible la mesa abierta de Jesús en tu entorno real.',
     },
     youtubeSearchQuery: 'Dante Gebel el regreso a casa hijo prodigo gracia',
+    fullDeepening: {
+      quietPause:
+        'Respira lento tres veces antes de leer. Suelta cualquier discurso mental para justificarte: ya estás frente a un Padre que te esperaba.',
+      contextInsight:
+        'En el Medio Oriente del siglo I, un patriarca respetado jamás corría en público porque implicaba levantarse la túnica y perder decoro. Jesús pinta a Dios absorbiendo la vergüenza del hijo para protegerlo del rechazo del pueblo antes de que llegara a la aldea.',
+      wordStudy: {
+        term: 'Splagchnízomai',
+        language: 'Griego',
+        meaning:
+          'Traducido como «sintió profunda compasión», literalmente significa que se te conmueven las entrañas. No es una lástima distante, sino un amor visceral que mueve a actuar de inmediato.',
+      },
+      crossReferences: [
+        {
+          reference: 'Salmo 103:13-14',
+          connection:
+            'Recuerda que la ternura del Padre nace de conocer nuestra fragilidad humana, no de exigirnos perfección previa.',
+        },
+        {
+          reference: 'Romanos 5:8',
+          connection:
+            'Confirma que Dios demuestra su amor dando el primer paso hacia nosotros incluso antes de que logremos arreglar nuestra vida.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué «discurso de culpa» sigo repitiéndome cuando pienso en volver a Dios?',
+        '¿Qué cambia en mi semana si realmente creo que el Padre se alegra al verme llegar?',
+        '¿A quién en mi entorno me cuesta recibir sin exigirle primero explicaciones?',
+      ],
+      intercessionGuide:
+        'Ora hoy por alguien cercano que se siente avergonzado o lejos de Dios y de la comunidad; pide que encuentre una mesa abierta y personas que reflejen la compasión del Padre.',
+      worshipSongQuery: 'Hillsong UNITED Oceans en espanol acustico adoracion',
+    },
   },
   {
     dayNumber: 2,
     title: 'Calma en medio del valle',
     minute1_prayer:
-      'Señor, mi mente suele correr más rápido que mi paz y a veces no sé cuál es el siguiente paso. Hoy decido detenerme cinco minutos para recordar que no camino solo. Acompáñame en mis pendientes y hazme un instrumento de serenidad para quienes me rodean.',
+      'Señor, mi mente suele correr más rápido que mi paz y a veces no sé cuál es el siguiente paso. Hoy decido detenerme para recordar que no camino solo. Acompáñame en mis pendientes y hazme un instrumento de serenidad para quienes me rodean.',
     minutes2_3_scripture: {
       reference: 'Salmo 23:1-4',
       text: 'El Señor es mi pastor; nada me faltará. En lugares de verdes pastos me hace descansar; junto a aguas tranquilas me conduce. Él renueva mis fuerzas y me guía por sendas de justicia por amor a su nombre. Aunque camine por el valle más oscuro, no temeré mal alguno, porque tú estás conmigo; tu vara y tu cayado me infunden aliento.',
@@ -46,6 +85,38 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'La escucha atenta y presente es una forma concreta de justicia relacional en un mundo acelerado que ignora al que sufre.',
     },
     youtubeSearchQuery: 'John Piper Salmo 23 gozo y descanso en Dios',
+    fullDeepening: {
+      quietPause:
+        'Deja el teléfono apoyado un instante y afloja los hombros. No tienes que resolver todo el mes hoy; solo estar presente en este momento.',
+      contextInsight:
+        'David escribió este salmo desde su experiencia real como pastor en los terrenos áridos de Judea. En el versículo 4 cambia de hablar «de Él» a hablar «con Tú» («porque tú estás conmigo»): el valle oscuro es el lugar donde la teología se vuelve relación personal.',
+      wordStudy: {
+        term: 'Menuchót',
+        language: 'Hebreo',
+        meaning:
+          '«Aguas de reposo» o «aguas tranquilas». Las ovejas temen beber de corrientes rápidas; el Pastor busca remansos seguros donde puedan saciar su sed sin miedo.',
+      },
+      crossReferences: [
+        {
+          reference: 'Juan 10:11-14',
+          connection:
+            'Jesús se identifica directamente como el Buen Pastor que conoce por nombre a los suyos y entrega su vida por ellos.',
+        },
+        {
+          reference: 'Isaías 43:2',
+          connection:
+            'Promete compañía fiel al cruzar aguas profundas y momentos difíciles, no ausencia de dificultades.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué «valle» o preocupación ocupa hoy más espacio en mi cabeza?',
+        '¿En qué área estoy intentando controlar todo en lugar de caminar un paso a la vez?',
+        '¿Quién en mi entorno necesita hoy mi presencia serena sin consejos apresurados?',
+      ],
+      intercessionGuide:
+        'Intercede hoy por quienes cargan ansiedad silenciosa, duelos o incertidumbre laboral en tu ciudad; pide paz, provisión y comunidad que los acompañe.',
+      worshipSongQuery: 'Marcos Witt Salmo 23 adoracion tranquila',
+    },
   },
   {
     dayNumber: 3,
@@ -66,6 +137,38 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'Compartir recursos concretos traduce la fe en dignidad material y recuerda al prójimo que no es invisible.',
     },
     youtubeSearchQuery: 'Hillsong UNITED fe y justicia social adoracion',
+    fullDeepening: {
+      quietPause:
+        'Pide en silencio unos segundos que Dios afine tu mirada hoy para notar a las personas que normalmente se vuelven invisibles en tu rutina.',
+      contextInsight:
+        'Santiago, hermano de Jesús, escribió a comunidades cristianas dispersas donde crecía la brecha entre miembros acomodados y jornaleros empobrecidos. Su crítica no contradice la salvación por gracia; denuncia una religiosidad cómoda que bendice con palabras mientras retiene el pan.',
+      wordStudy: {
+        term: 'Érga',
+        language: 'Griego',
+        meaning:
+          'Traducido como «obras», se refiere a acciones tangibles y cotidianas. Para Santiago, las obras no compran la fe: son el pulso que demuestra que la fe está viva.',
+      },
+      crossReferences: [
+        {
+          reference: '1 Juan 3:17-18',
+          connection:
+            'Llama a no amar solo de palabra ni de labios para afuera, sino con hechos y en verdad.',
+        },
+        {
+          reference: 'Efesios 2:8-10',
+          connection:
+            'Equilibra perfectamente la teología: somos salvos por gracia, no por obras, pero creados en Cristo precisamente para vivir haciendo el bien.',
+        },
+      ],
+      journalingPrompts: [
+        '¿En qué situaciones suelo conformarme con desear el bien en lugar de involucrarme?',
+        '¿Qué recurso mío (tiempo, escucha, dinero o influencia) podría aliviar hoy a alguien?',
+        '¿Cómo puedo unir mi fe personal con la justicia cotidiana en mi lugar de trabajo o barrio?',
+      ],
+      intercessionGuide:
+        'Ora hoy por las familias de tu ciudad que luchan por llegar a fin de mes y por quienes trabajan en empleos invisibilizados; pide justicia, dignidad y generosidad en la iglesia.',
+      worshipSongQuery: 'Hillsong UNITED Hosanna o Broken Vessels en espanol',
+    },
   },
   {
     dayNumber: 4,
@@ -86,6 +189,38 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'Aliviar la carga física o mental de otro encarna el yugo liviano de Jesús en las relaciones cotidianas.',
     },
     youtubeSearchQuery: 'Tim Keller descanso para el alma Mateo 11',
+    fullDeepening: {
+      quietPause:
+        'Cierra los ojos unos segundos y nombra internamente el peso principal que traes hoy. Imagina que lo depositas en el suelo antes de orar.',
+      contextInsight:
+        'En el judaísmo del siglo I, «el yugo» era una metáfora común para referirse a la interpretación de la Ley que enseñaba un rabino. Muchos maestros imponían cargas imposibles; Jesús ofrece un yugo compartido donde Él mismo lleva el peso mayor junto a nosotros.',
+      wordStudy: {
+        term: 'Praýs',
+        language: 'Griego',
+        meaning:
+          '«Apacible» o «manso». No significa debilidad, sino fuerza bajo control y ternura accesible: alguien que nunca aplasta al frágil ni humilla al agotado.',
+      },
+      crossReferences: [
+        {
+          reference: 'Gálatas 6:2',
+          connection:
+            'Nos invita a llevar las cargas los unos de los otros para cumplir así la ley práctica de Cristo.',
+        },
+        {
+          reference: 'Salmo 62:1-2',
+          connection:
+            'Recuerda que solo en Dios encuentra verdadero reposo el alma cansada.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué expectativa propia o ajena me está drenando más energía esta semana?',
+        '¿Cómo se vería hoy caminar al ritmo humilde de Jesús en medio de mis responsabilidades?',
+        '¿A quién puedo quitarle una carga concreta hoy sin que tenga que pedírmelo?',
+      ],
+      intercessionGuide:
+        'Ora hoy por cuidadores, padres agotados, trabajadores con jornadas extensas y personas al borde del desgaste emocional; pide descanso real y redes de apoyo.',
+      worshipSongQuery: 'Elevation Worship en espanol descanso adoracion acustica',
+    },
   },
   {
     dayNumber: 5,
@@ -106,6 +241,38 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'La integridad cotidiana resiste la corrupción pequeña y protege la confianza colectiva de quienes dependen de tu palabra.',
     },
     youtubeSearchQuery: 'Dante Gebel confiar en Dios cuando no entiendes',
+    fullDeepening: {
+      quietPause:
+        'Toma un minuto de silencio para soltar la urgencia de tener todas las respuestas resueltas hoy. Confía en quien sostiene tu mañana.',
+      contextInsight:
+        'El libro de Proverbios nació como sabiduría práctica para la vida diaria, no como filosofía abstracta. «Enderezar tus sendas» alude a despejar obstáculos y volver transitable un camino pedregoso paso a paso.',
+      wordStudy: {
+        term: 'Batáj',
+        language: 'Hebreo',
+        meaning:
+          '«Confiar». Su raíz evoca apoyarse con todo el peso del cuerpo sobre algo firme y seguro, soltando la tensión defensiva.',
+      },
+      crossReferences: [
+        {
+          reference: 'Santiago 1:5',
+          connection:
+            'Asegura que Dios da sabiduría generosamente y sin reproche a quien se la pide con sinceridad.',
+        },
+        {
+          reference: 'Salmo 37:5',
+          connection:
+            'Invita a encomendar al Señor nuestro camino y confiar en que Él actuará a su tiempo.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué decisión estoy evitando o sobreanalizando por miedo a equivocarme?',
+        '¿Qué significa hoy «reconocer a Dios» en una tarea completamente ordinaria de mi agenda?',
+        '¿Dónde puedo elegir transparencia e integridad hoy aunque nadie me esté mirando?',
+      ],
+      intercessionGuide:
+        'Ora hoy por quienes enfrentan decisiones difíciles de salud, finanzas o vocación, y por líderes locales para que actúen con integridad y justicia.',
+      worshipSongQuery: 'Jesus Adrian Romero confiar en ti adoracion',
+    },
   },
   {
     dayNumber: 6,
@@ -126,6 +293,38 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'Rechazar la burla y defender la dignidad del ausente refleja un evangelio que restaura personas en lugar de cancelarlas.',
     },
     youtubeSearchQuery: 'John Piper Romanos 8 ninguna condenacion amor de Dios',
+    fullDeepening: {
+      quietPause:
+        'Haz una pausa breve y deja caer cualquier reproche interno que trajiste esta mañana. Escucha primero la voz de la gracia.',
+      contextInsight:
+        'Romanos 8 llega justo después de que Pablo confiesa en el capítulo 7 su propia lucha interna y debilidad. El «por lo tanto» del versículo 1 es un veredicto legal definitivo: el caso está cerrado por la obra de Cristo, no por nuestro rendimiento.',
+      wordStudy: {
+        term: 'Katákrima',
+        language: 'Griego',
+        meaning:
+          '«Condenación». Término jurídico que incluye tanto el veredicto de culpabilidad como la ejecución de la pena. En Cristo, ambas quedan anuladas.',
+      },
+      crossReferences: [
+        {
+          reference: 'Juan 8:10-11',
+          connection:
+            'Jesús primero declara «ni yo te condeno» y solo después invita a caminar en una vida nueva.',
+        },
+        {
+          reference: 'Efesios 4:32',
+          connection:
+            'Conecta directamente el perdón recibido de Dios con la compasión que extendemos hacia otros.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué error del pasado sigo usando como etiqueta sobre mi identidad hoy?',
+        '¿Cómo cambiaría mi trato hacia los demás si viviera desde la seguridad de ser amado sin condena?',
+        '¿A quién necesito perdonar o dejar de juzgar silenciosamente esta semana?',
+      ],
+      intercessionGuide:
+        'Ora hoy por personas estigmatizadas, privadas de libertad o que cargan con culpa y rechazo social; pide restauración, oportunidades dignas y gracia visible.',
+      worshipSongQuery: 'Hillsong Worship Sublime Gracia en espanol',
+    },
   },
   {
     dayNumber: 7,
@@ -139,20 +338,48 @@ const FIRST_SEVEN_DAYS: BaseDayTemplate[] = [
         'El fruto duradero no nace del esfuerzo ansioso, sino de permanecer conectados al amor diario de Jesús.',
     },
     minute4_reflection:
-      'Una rama no se estresa ni aprieta los dientes para producir uvas; simplemente permanece unida al tronco y recibe la savia cada día. Durante esta primera semana quizá notaste que cinco minutos honestos cambian el tono del alma mucho más que horas de culpa acumulada. Jesús te invita a una relación orgánica y cotidiana: permanecer en su amor como el hogar al que siempre perteneces. En esa conexión nace un gozo sólido que no depende de las circunstancias externas. Y recuerda para qué existe el fruto: el árbol nunca se come sus propias frutas; el fruto siempre es para alimentar a otros. Permanecer en Jesús hoy significa dejar que su compasión nutra a tu familia, a tu barrio y a quienes más necesitan esperanza tangible.',
+      'Una rama no se estresa ni aprieta los dientes para producir uvas; simplemente permanece unida al tronco y recibe la savia cada día. Durante esta primera semana quizá notaste que unos minutos honestos cambian el tono del alma mucho más que horas de culpa acumulada. Jesús te invita a una relación orgánica y cotidiana: permanecer en su amor como el hogar al que siempre perteneces. En esa conexión nace un gozo sólido que no depende de las circunstancias externas. Y recuerda para qué existe el fruto: el árbol nunca se come sus propias frutas; el fruto siempre es para alimentar a otros. Permanecer en Jesús hoy significa dejar que su compasión nutra a tu familia, a tu barrio y a quienes más necesitan esperanza tangible.',
     minute5_action: {
       task: 'Dedica hoy un gesto de servicio o apoyo práctico a una persona vulnerable, mayor o sobrecargada de tu entorno cercano, haciéndolo con alegría sencilla.',
       socialJusticeAngle:
         'El fruto espiritual auténtico siempre alimenta al prójimo y hace visible el amor de Dios más allá de uno mismo.',
     },
     youtubeSearchQuery: 'Hillsong UNITED permanecer en Jesus amor y servicio',
+    fullDeepening: {
+      quietPause:
+        'Respira profundamente y agradece por haber llegado a este momento de pausa. Permanecer es habitar, no correr.',
+      contextInsight:
+        'Jesús compartió esta imagen la noche antes de la cruz, caminando con sus discípulos cerca de los viñedos de Jerusalén. Frente a la incertidumbre inminente, no les pidió heroísmo solitario sino conexión diaria con Él.',
+      wordStudy: {
+        term: 'Méno',
+        language: 'Griego',
+        meaning:
+          '«Permanecer» o «habitar en casa». Describe una residencia estable y cotidiana, no una visita ocasional de emergencia.',
+      },
+      crossReferences: [
+        {
+          reference: 'Gálatas 5:22-23',
+          connection:
+            'Describe cómo luce el fruto natural de permanecer conectados a Jesús: amor, gozo, paz, paciencia y bondad.',
+        },
+        {
+          reference: 'Salmo 1:1-3',
+          connection:
+            'Retrata a la persona arraigada en la Palabra como un árbol junto a corrientes de agua que da fruto a su tiempo.',
+        },
+      ],
+      journalingPrompts: [
+        '¿Qué hábitos pequeños me ayudan a permanecer cerca de Jesús durante una semana normal?',
+        '¿En qué área he intentado producir resultados espirituales desde el esfuerzo ansioso?',
+        '¿Quién en mi entorno cercano podría ser nutrido hoy por un gesto sencillo de servicio?',
+      ],
+      intercessionGuide:
+        'Ora hoy por los adultos mayores, personas solas y comunidades vulnerables de tu barrio; pide que tu vida y tu comunidad sean un espacio de abrigo y fruto real.',
+      worshipSongQuery: 'Miel San Marcos o Hillsong UNITED adoracion acustica espanol',
+    },
   },
 ];
 
-/**
- * Focus-tailored local overrides so switching any of the 4 focus states works
- * immediately and authentically even in offline / fallback mode.
- */
 const FOCUS_ENRICHMENTS: Record<
   FocusOption,
   {
@@ -197,22 +424,63 @@ const FOCUS_ENRICHMENTS: Record<
   },
 };
 
+function sliceDeepeningForDuration(
+  full: Required<DeepeningBlock>,
+  duration: SessionDuration
+): DeepeningBlock | undefined {
+  if (duration === 5) return undefined;
+
+  if (duration === 15) {
+    return {
+      quietPause: full.quietPause,
+      contextInsight: full.contextInsight,
+      journalingPrompts: full.journalingPrompts.slice(0, 2),
+      intercessionGuide: full.intercessionGuide,
+      worshipSongQuery: full.worshipSongQuery,
+    };
+  }
+
+  if (duration === 30) {
+    return {
+      quietPause: full.quietPause,
+      contextInsight: full.contextInsight,
+      wordStudy: full.wordStudy,
+      crossReferences: full.crossReferences.slice(0, 1),
+      journalingPrompts: full.journalingPrompts.slice(0, 3),
+      intercessionGuide: full.intercessionGuide,
+      worshipSongQuery: full.worshipSongQuery,
+    };
+  }
+
+  // 60 minutes: full retreat set
+  return { ...full };
+}
+
 export function getFallbackDevotional(
   dayNumber: number,
   date: string,
   focus: FocusOption,
-  variationOffset = 0
+  variationOffset = 0,
+  duration: SessionDuration = 5
 ): DevotionalSession {
   const normalizedDay = Math.max(1, Math.min(365, Math.floor(dayNumber)));
   const baseIndex = (normalizedDay - 1 + variationOffset) % FIRST_SEVEN_DAYS.length;
   const base = FIRST_SEVEN_DAYS[baseIndex];
+  const deepening = sliceDeepeningForDuration(base.fullDeepening, duration);
 
   if (focus === 'Gracia y regreso' && variationOffset === 0) {
     return {
-      ...base,
       dayNumber: normalizedDay,
       date,
       focus,
+      duration,
+      title: base.title,
+      minute1_prayer: base.minute1_prayer,
+      minutes2_3_scripture: { ...base.minutes2_3_scripture },
+      minute4_reflection: base.minute4_reflection,
+      minute5_action: { ...base.minute5_action },
+      youtubeSearchQuery: base.youtubeSearchQuery,
+      ...(deepening ? { deepening } : {}),
     };
   }
 
@@ -221,6 +489,7 @@ export function getFallbackDevotional(
     dayNumber: normalizedDay,
     date,
     focus,
+    duration,
     title: base.title,
     minute1_prayer: enrichment.prayerPrefix
       ? `${enrichment.prayerPrefix}${base.minute1_prayer}`
@@ -234,5 +503,6 @@ export function getFallbackDevotional(
     },
     youtubeSearchQuery:
       focus === 'Gracia y regreso' ? base.youtubeSearchQuery : enrichment.youtubeHint,
+    ...(deepening ? { deepening } : {}),
   };
 }

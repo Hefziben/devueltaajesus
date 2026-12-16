@@ -31,6 +31,13 @@ Copia `.env.example` a `.env.local` y configura tu clave de [console.groq.com](h
   Define `VITE_GROQ_API_KEY` en `.env.local` (ignorado por Git).
 - *(Opcional)* También se mantiene compatibilidad con `CEREBRAS_API_KEY` y `GEMINI_API_KEY`.
 
+## Voz neuronal natural de Panamá (`/api/tts`)
+La app incluye un reproductor **Escuchar** con voces neuronales oficiales de español de Panamá (**Roberto** `es-PA-RobertoNeural` y **Margarita** `es-PA-MargaritaNeural`):
+
+- Configura `AZURE_SPEECH_KEY` y `AZURE_SPEECH_REGION` (ej. `eastus`) en Vercel *(Azure Speech tiene capa gratuita de 500,000 caracteres/mes)*.
+- También soporta `ELEVENLABS_API_KEY` como alternativa.
+- Si no hay clave configurada o estás offline, usa automáticamente la mejor voz natural en español (`es-PA` / Latinoamérica) disponible en tu dispositivo.
+
 ## Build de producción (PWA)
 
 ```bash

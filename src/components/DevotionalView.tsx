@@ -5,6 +5,7 @@ import {
   type DevotionalSession,
   type SessionDuration,
 } from '../types/devotional';
+import { AudioReaderBar } from './AudioReaderBar';
 
 interface DevotionalViewProps {
   session: DevotionalSession;
@@ -84,14 +85,15 @@ export function DevotionalView({
       key={`${session.date}-${session.focus}-${duration}-${session.title}`}
       className="editorial-fade space-y-11 pt-2 pb-10"
     >
-      {/* Main editorial title */}
-      <header className="space-y-2">
+      {/* Main editorial title + discreet Panama voice audio reader */}
+      <header className="space-y-4">
         <h1
           className="font-editorial leading-[1.18] font-normal tracking-[-0.02em]"
           style={{ ...scaled(2.1), color: 'var(--ink-primary)' }}
         >
           {session.title}
         </h1>
+        <AudioReaderBar session={session} />
       </header>
 
       {/* BLOQUE 1: Pausa y Oración */}

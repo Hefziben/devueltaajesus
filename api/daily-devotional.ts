@@ -319,6 +319,9 @@ export default async function handler(req: Request): Promise<Response> {
       duration?: number;
       variationSeed?: string;
       planEntry?: PlanEntry;
+      recentReferences?: string[];
+      recentTitles?: string[];
+      allowAlternatePassage?: boolean;
     };
 
     const dayNumber = Math.max(1, Math.min(365, Math.floor(body.dayNumber ?? 1)));
@@ -335,15 +338,28 @@ export default async function handler(req: Request): Promise<Response> {
         ? body.planEntry
         : CORE_PASSAGES[(dayNumber - 1) % CORE_PASSAGES.length];
 
+    const recentReferences = Array.isArray(body.recentReferences)
+      ? body.recentReferences.filter((s): s is string => typeof s === 'string').slice(0, 25)
+      : [];
+    const recentTitles = Array.isArray(body.recentTitles)
+      ? body.recentTitles.filter((s): s is string => typeof s === 'string').slice(0, 15)
+      : [];
+    const allowAlternatePassage = Boolean(body.allowAlternatePassage);
+
     const userPrompt = [
       `Genera la sesión devocional diaria de ${duration} minutos para:`,
       `- Día del plan anual: ${dayNumber} de 365`,
       `- Fecha: ${date}`,
       `- Enfoque elegido por el usuario hoy: "${focus}"`,
-      `- Pasaje sugerido del recorrido anual (${planEntry.section}): ${planEntry.reference} (tema base: ${planEntry.theme})`,
+      allowAlternatePassage
+        ? `- El usuario pidió una dosis NUEVA y distinta hoy (semilla: ${body.variationSeed ?? date}). Elige un pasaje bíblico DIFERENTE (de Evangelios, Salmos, Proverbios, Santiago o Cartas) acorde al enfoque "${focus}" que NO esté en la lista de pasajes ya leídos.`
+        : `- Pasaje del recorrido anual (${planEntry.section}): ${planEntry.reference} (tema base: ${planEntry.theme})`,
       buildDurationInstructions(duration),
-      body.variationSeed
-        ? `- Nota de regeneración: ofrece un ángulo fresco y distinto manteniendo fidelidad al enfoque "${focus}" (semilla: ${body.variationSeed}).`
+      recentReferences.length > 0
+        ? `- REGLA ANTI-REPETICIÓN (pasajes ya leídos recientemente, NO los repitas${allowAlternatePassage ? '' : ' ni recicles las mismas metáforas'}): ${recentReferences.join(', ')}`
+        : '',
+      recentTitles.length > 0
+        ? `- Títulos recientes (crea un título y una acción diaria completamente distintos): ${recentTitles.join(' | ')}`
         : '',
       `Devuelve exclusivamente el objeto JSON válido cumpliendo el esquema exacto.`,
     ]

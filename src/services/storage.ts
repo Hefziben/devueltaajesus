@@ -14,9 +14,16 @@ const KEYS = {
   START_DATE: 'casa_plan_start_date',
   THEME: 'casa_theme',
   FONT_SIZE: 'casa_font_size',
+  READ_HISTORY: 'casa_read_history',
   SESSIONS_PREFIX: 'casa_session_',
   PROGRESS_PREFIX: 'casa_progress_',
 } as const;
+
+export interface ReadHistoryEntry {
+  reference: string;
+  title: string;
+  date: string;
+}
 
 export function getLocalDateString(dateObj: Date = new Date()): string {
   const year = dateObj.getFullYear();
@@ -191,6 +198,44 @@ export function getSavedFontSize(): FontSizeLevel {
 export function saveFontSize(level: FontSizeLevel): void {
   try {
     localStorage.setItem(KEYS.FONT_SIZE, level);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getReadHistory(): ReadHistoryEntry[] {
+  try {
+    const raw = localStorage.getItem(KEYS.READ_HISTORY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item): item is ReadHistoryEntry =>
+        !!item &&
+        typeof item.reference === 'string' &&
+        typeof item.title === 'string' &&
+        typeof item.date === 'string'
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function recordReadDevotional(session: DevotionalSession): void {
+  try {
+    const ref = session.minutes2_3_scripture?.reference?.trim();
+    const title = session.title?.trim();
+    if (!ref || !title) return;
+
+    const existing = getReadHistory().filter(
+      (item) => item.reference !== ref || item.title !== title
+    );
+    const updated: ReadHistoryEntry[] = [
+      { reference: ref, title, date: session.date },
+      ...existing,
+    ].slice(0, 40);
+
+    localStorage.setItem(KEYS.READ_HISTORY, JSON.stringify(updated));
   } catch {
     // Ignore storage errors
   }

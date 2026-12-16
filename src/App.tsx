@@ -14,8 +14,10 @@ import {
   getDailyProgress,
   getDayNumberForDate,
   getLocalDateString,
+  getReadHistory,
   getSavedFontSize,
   getSavedTheme,
+  recordReadDevotional,
   saveCachedSession,
   saveDailyProgress,
   saveFontSize,
@@ -151,18 +153,23 @@ export function App() {
 
       setIsLoading(true);
       try {
+        const history = getReadHistory();
         const result = await generateDailyDevotional({
           dayNumber: targetDayNumber,
           date: targetDate,
           focus: targetFocus,
           duration: targetDuration,
           regenerateCount: regenCount,
+          recentReferences: history.map((h) => h.reference),
+          recentTitles: history.map((h) => h.title),
+          allowAlternatePassage: forceRegenerate,
         });
         setSession(result.session);
         setSource(result.source);
         // Only cache AI-generated sessions permanently so a transient error never locks a day to fallback
         if (result.source === 'ai') {
           saveCachedSession(result.session, 'ai');
+          recordReadDevotional(result.session);
         }
       } finally {
         setIsLoading(false);

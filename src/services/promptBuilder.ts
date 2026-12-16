@@ -94,17 +94,39 @@ export function buildUserPrompt(params: {
   duration?: SessionDuration;
   planEntry: ReadingPlanEntry;
   variationSeed?: string;
+  recentReferences?: string[];
+  recentTitles?: string[];
+  allowAlternatePassage?: boolean;
 }): string {
-  const { dayNumber, date, focus, duration = 5, planEntry, variationSeed } = params;
+  const {
+    dayNumber,
+    date,
+    focus,
+    duration = 5,
+    planEntry,
+    variationSeed,
+    recentReferences = [],
+    recentTitles = [],
+    allowAlternatePassage = false,
+  } = params;
+
+  const recentRefsText = recentReferences.slice(0, 25).join(', ');
+  const recentTitlesText = recentTitles.slice(0, 15).join(' | ');
+
   return [
     `Genera la sesión devocional diaria de ${duration} minutos para:`,
     `- Día del plan anual: ${dayNumber} de 365`,
     `- Fecha: ${date}`,
     `- Enfoque elegido por el usuario hoy: "${focus}"`,
-    `- Pasaje sugerido del recorrido anual (${planEntry.section}): ${planEntry.reference} (tema base: ${planEntry.theme})`,
+    allowAlternatePassage
+      ? `- El usuario pidió una dosis NUEVA y distinta hoy (semilla: ${variationSeed ?? date}). Elige un pasaje bíblico DIFERENTE (de Evangelios, Salmos, Proverbios, Santiago o Cartas) acorde al enfoque "${focus}" que NO esté en la lista de pasajes ya leídos.`
+      : `- Pasaje del recorrido anual (${planEntry.section}): ${planEntry.reference} (tema base: ${planEntry.theme})`,
     buildDurationInstructions(duration),
-    variationSeed
-      ? `- Nota de regeneración: ofrece un ángulo fresco y distinto manteniendo fidelidad al enfoque "${focus}" (semilla: ${variationSeed}).`
+    recentRefsText
+      ? `- REGLA ANTI-REPETICIÓN (pasajes ya leídos recientemente, NO los repitas${allowAlternatePassage ? '' : ' ni recicles las mismas metáforas'}): ${recentRefsText}`
+      : '',
+    recentTitlesText
+      ? `- Títulos recientes (crea un título y una acción diaria completamente distintos): ${recentTitlesText}`
       : '',
     `Devuelve exclusivamente el objeto JSON válido cumpliendo el esquema exacto.`,
   ]

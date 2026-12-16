@@ -28,6 +28,9 @@ interface RequestParams {
   focus: FocusOption;
   duration: SessionDuration;
   variationSeed?: string;
+  recentReferences?: string[];
+  recentTitles?: string[];
+  allowAlternatePassage?: boolean;
 }
 
 function extractJsonObject(raw: string): string {
@@ -132,6 +135,9 @@ async function fetchFromOpenAICompatibleClient(
     duration: params.duration,
     planEntry,
     variationSeed: params.variationSeed,
+    recentReferences: params.recentReferences,
+    recentTitles: params.recentTitles,
+    allowAlternatePassage: params.allowAlternatePassage,
   });
 
   for (const model of models) {
@@ -195,6 +201,9 @@ async function fetchFromGeminiClient(
       duration: params.duration,
       planEntry,
       variationSeed: params.variationSeed,
+      recentReferences: params.recentReferences,
+      recentTitles: params.recentTitles,
+      allowAlternatePassage: params.allowAlternatePassage,
     });
 
     const controller = new AbortController();
@@ -252,8 +261,20 @@ export async function generateDailyDevotional(params: {
   focus: FocusOption;
   duration?: SessionDuration;
   regenerateCount?: number;
+  recentReferences?: string[];
+  recentTitles?: string[];
+  allowAlternatePassage?: boolean;
 }): Promise<GenerateResult> {
-  const { dayNumber, date, focus, duration = 5, regenerateCount = 0 } = params;
+  const {
+    dayNumber,
+    date,
+    focus,
+    duration = 5,
+    regenerateCount = 0,
+    recentReferences,
+    recentTitles,
+    allowAlternatePassage,
+  } = params;
   const variationSeed =
     regenerateCount > 0 ? `${date}-${focus}-${duration}-${regenerateCount}` : undefined;
   const requestParams: RequestParams = {
@@ -262,6 +283,9 @@ export async function generateDailyDevotional(params: {
     focus,
     duration,
     variationSeed,
+    recentReferences,
+    recentTitles,
+    allowAlternatePassage,
   };
 
   if (typeof navigator !== 'undefined' && navigator.onLine) {

@@ -35,6 +35,23 @@ html.light {
   color-scheme: light;
 }
 
+html,
+html[data-font-size='normal'] {
+  --text-scale: 1;
+}
+
+html[data-font-size='large'] {
+  --text-scale: 1.15;
+}
+
+html[data-font-size='xlarge'] {
+  --text-scale: 1.3;
+}
+
+html[data-font-size='xxlarge'] {
+  --text-scale: 1.46;
+}
+
 @layer base {
   html {
     background-color: var(--bg-canvas);

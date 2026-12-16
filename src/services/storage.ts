@@ -1,9 +1,11 @@
 import {
   DEFAULT_FOCUS,
+  FONT_SIZE_LEVELS,
   type CachedDevotional,
   type DailyProgressRecord,
   type DevotionalSession,
   type FocusOption,
+  type FontSizeLevel,
   type SessionSource,
   type ThemeMode,
 } from '../types/devotional';
@@ -11,6 +13,7 @@ import {
 const KEYS = {
   START_DATE: 'casa_plan_start_date',
   THEME: 'casa_theme',
+  FONT_SIZE: 'casa_font_size',
   SESSIONS_PREFIX: 'casa_session_',
   PROGRESS_PREFIX: 'casa_progress_',
 } as const;
@@ -168,6 +171,26 @@ export function getSavedTheme(): ThemeMode {
 export function saveTheme(theme: ThemeMode): void {
   try {
     localStorage.setItem(KEYS.THEME, theme);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function getSavedFontSize(): FontSizeLevel {
+  try {
+    const saved = localStorage.getItem(KEYS.FONT_SIZE);
+    if (saved && (FONT_SIZE_LEVELS as readonly string[]).includes(saved)) {
+      return saved as FontSizeLevel;
+    }
+    return 'normal';
+  } catch {
+    return 'normal';
+  }
+}
+
+export function saveFontSize(level: FontSizeLevel): void {
+  try {
+    localStorage.setItem(KEYS.FONT_SIZE, level);
   } catch {
     // Ignore storage errors
   }

@@ -143,3 +143,12 @@ export interface ReadingPlanEntry {
 }
 
 export type ThemeMode = 'dark' | 'light';
+
+export type FontSizeLevel = 'normal' | 'large' | 'xlarge' | 'xxlarge';
+
+export const FONT_SIZE_LEVELS: readonly FontSizeLevel[] = [
+  'normal',
+  'large',
+  'xlarge',
+  'xxlarge',
+] as const;

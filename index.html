@@ -30,6 +30,12 @@
           } else {
             document.documentElement.classList.add('dark');
           }
+          var fontSize = localStorage.getItem('casa_font_size');
+          if (fontSize === 'large' || fontSize === 'xlarge' || fontSize === 'xxlarge') {
+            document.documentElement.setAttribute('data-font-size', fontSize);
+          } else {
+            document.documentElement.setAttribute('data-font-size', 'normal');
+          }
         } catch (_) {}
       })();
     </script>

@@ -14,6 +14,8 @@ import {
 } from 'lucide-react';
 import {
   DURATION_BREAKDOWNS,
+  FONT_SIZE_LEVELS,
+  type FontSizeLevel,
   type SessionDuration,
   type ThemeMode,
 } from '../types/devotional';
@@ -76,6 +78,9 @@ function formatTimer(secondsLeft: number): string {
 interface TopBarProps {
   theme: ThemeMode;
   onToggleTheme: () => void;
+  fontSize: FontSizeLevel;
+  onDecreaseFont: () => void;
+  onIncreaseFont: () => void;
   isOffline: boolean;
   canInstall: boolean;
   onInstall: () => void;
@@ -89,11 +94,17 @@ interface TopBarInnerProps extends TopBarProps {
 function TopBarInner({
   theme,
   onToggleTheme,
+  fontSize,
+  onDecreaseFont,
+  onIncreaseFont,
   isOffline,
   canInstall,
   onInstall,
   duration,
 }: TopBarInnerProps) {
+  const fontIndex = FONT_SIZE_LEVELS.indexOf(fontSize);
+  const canDecreaseFont = fontIndex > 0;
+  const canIncreaseFont = fontIndex < FONT_SIZE_LEVELS.length - 1;
   const totalSeconds = duration * 60;
   const milestones = useMemo(() => buildMilestonesForDuration(duration), [duration]);
 
@@ -307,6 +318,47 @@ function TopBarInner({
                   </button>
                 </>
               )}
+            </div>
+
+            {/* Compact A- / A+ text size controls */}
+            <div
+              className="inline-flex items-center rounded-full p-0.5"
+              style={{
+                backgroundColor: 'var(--bg-surface)',
+                border: '1px solid var(--border-hairline)',
+              }}
+              role="group"
+              aria-label="Tamaño de letra"
+            >
+              <button
+                id="font-decrease-btn"
+                type="button"
+                disabled={!canDecreaseFont}
+                onClick={onDecreaseFont}
+                className="inline-flex h-7 cursor-pointer items-center justify-center rounded-full px-2 text-[11px] font-semibold transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35"
+                style={{ color: 'var(--ink-secondary)' }}
+                aria-label="Reducir tamaño de letra"
+                title="Reducir tamaño de letra"
+              >
+                A−
+              </button>
+              <span
+                className="h-3 w-px"
+                style={{ backgroundColor: 'var(--border-hairline)' }}
+                aria-hidden="true"
+              />
+              <button
+                id="font-increase-btn"
+                type="button"
+                disabled={!canIncreaseFont}
+                onClick={onIncreaseFont}
+                className="inline-flex h-7 cursor-pointer items-center justify-center rounded-full px-2 text-xs font-semibold transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-35"
+                style={{ color: 'var(--ink-primary)' }}
+                aria-label="Aumentar tamaño de letra"
+                title="Aumentar tamaño de letra"
+              >
+                A+
+              </button>
             </div>
 
             {/* Theme toggle */}

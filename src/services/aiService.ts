@@ -8,8 +8,13 @@ import type {
 } from '../types/devotional';
 import { buildUserPrompt, SYSTEM_PROMPT } from './promptBuilder';
 
-const CEREBRAS_MODEL = 'gpt-oss-120b';
-const GROQ_MODEL = 'openai/gpt-oss-120b';
+const GROQ_MODELS = [
+  'openai/gpt-oss-120b',
+  'qwen/qwen3.8-27b',
+  'openai/gpt-oss-20b',
+  'llama-3.3-70b-versatile',
+];
+const CEREBRAS_MODELS = ['gpt-oss-120b', 'qwen-3.8-27b'];
 const GEMINI_MODEL = 'gemini-2.5-flash';
 
 export interface GenerateResult {
@@ -25,140 +30,154 @@ interface RequestParams {
   variationSeed?: string;
 }
 
-function isValidDevotionalSession(data: unknown): data is DevotionalSession {
-  if (!data || typeof data !== 'object') return false;
+function extractJsonObject(raw: string): string {
+  const trimmed = raw.trim();
+  const unfenced = trimmed.startsWith('```')
+    ? trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim()
+    : trimmed;
+  const start = unfenced.indexOf('{');
+  const end = unfenced.lastIndexOf('}');
+  if (start !== -1 && end > start) {
+    return unfenced.slice(start, end + 1);
+  }
+  return unfenced;
+}
+
+function normalizeDevotionalSession(
+  data: unknown,
+  params: RequestParams
+): DevotionalSession | null {
+  if (!data || typeof data !== 'object') return null;
   const d = data as Record<string, unknown>;
   const scripture = d.minutes2_3_scripture as Record<string, unknown> | undefined;
   const action = d.minute5_action as Record<string, unknown> | undefined;
 
-  return (
-    typeof d.dayNumber === 'number' &&
-    typeof d.date === 'string' &&
-    typeof d.focus === 'string' &&
-    typeof d.title === 'string' &&
-    typeof d.minute1_prayer === 'string' &&
-    !!scripture &&
-    typeof scripture.reference === 'string' &&
-    typeof scripture.text === 'string' &&
-    typeof scripture.coreIdea === 'string' &&
-    typeof d.minute4_reflection === 'string' &&
-    !!action &&
-    typeof action.task === 'string' &&
-    typeof action.socialJusticeAngle === 'string' &&
-    typeof d.youtubeSearchQuery === 'string'
-  );
-}
-
-function stripJsonFences(text: string): string {
-  const trimmed = text.trim();
-  if (trimmed.startsWith('```')) {
-    return trimmed.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '').trim();
+  if (
+    typeof d.title !== 'string' ||
+    !d.title.trim() ||
+    typeof d.minute1_prayer !== 'string' ||
+    !d.minute1_prayer.trim() ||
+    !scripture ||
+    typeof scripture.reference !== 'string' ||
+    typeof scripture.text !== 'string' ||
+    typeof scripture.coreIdea !== 'string' ||
+    typeof d.minute4_reflection !== 'string' ||
+    !d.minute4_reflection.trim() ||
+    !action ||
+    typeof action.task !== 'string' ||
+    typeof action.socialJusticeAngle !== 'string'
+  ) {
+    return null;
   }
-  return trimmed;
+
+  return {
+    ...(d as unknown as DevotionalSession),
+    dayNumber: params.dayNumber,
+    date: params.date,
+    focus: params.focus,
+    duration: params.duration,
+    youtubeSearchQuery:
+      typeof d.youtubeSearchQuery === 'string' && d.youtubeSearchQuery.trim()
+        ? d.youtubeSearchQuery.trim()
+        : `${scripture.reference} devocional cristiano`,
+  };
 }
 
 async function fetchFromEdgeFunction(
   params: RequestParams
 ): Promise<DevotionalSession | null> {
   try {
+    const planEntry = getReadingPlanEntry(params.dayNumber);
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 16000);
+    const timeout = window.setTimeout(() => controller.abort(), 18000);
 
     const response = await fetch('/api/daily-devotional', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(params),
+      body: JSON.stringify({ ...params, planEntry }),
       signal: controller.signal,
     });
 
     window.clearTimeout(timeout);
 
-    if (!response.ok) return null;
+    if (!response.ok) {
+      console.warn(`[Casa AI] /api/daily-devotional responded ${response.status}`);
+      return null;
+    }
 
     const contentType = response.headers.get('content-type') ?? '';
     if (!contentType.includes('application/json')) return null;
 
     const data: unknown = await response.json();
-    if (!isValidDevotionalSession(data)) return null;
-
-    return {
-      ...data,
-      dayNumber: params.dayNumber,
-      date: params.date,
-      focus: params.focus,
-      duration: params.duration,
-    };
-  } catch {
+    return normalizeDevotionalSession(data, params);
+  } catch (err) {
+    console.warn('[Casa AI] Edge function unreachable, trying direct client fallback', err);
     return null;
   }
 }
 
 async function fetchFromOpenAICompatibleClient(
   endpoint: string,
-  model: string,
+  models: string[],
   apiKey: string | undefined,
   params: RequestParams
 ): Promise<DevotionalSession | null> {
   if (!apiKey || apiKey.trim().length === 0) return null;
 
-  try {
-    const planEntry = getReadingPlanEntry(params.dayNumber);
-    const userPrompt = buildUserPrompt({
-      dayNumber: params.dayNumber,
-      date: params.date,
-      focus: params.focus,
-      duration: params.duration,
-      planEntry,
-      variationSeed: params.variationSeed,
-    });
+  const planEntry = getReadingPlanEntry(params.dayNumber);
+  const userPrompt = buildUserPrompt({
+    dayNumber: params.dayNumber,
+    date: params.date,
+    focus: params.focus,
+    duration: params.duration,
+    planEntry,
+    variationSeed: params.variationSeed,
+  });
 
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 18000);
+  for (const model of models) {
+    try {
+      const controller = new AbortController();
+      const timeout = window.setTimeout(() => controller.abort(), 18000);
 
-    const response = await fetch(endpoint, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey.trim()}`,
-      },
-      signal: controller.signal,
-      body: JSON.stringify({
-        model,
-        temperature: 0.75,
-        response_format: { type: 'json_object' },
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: userPrompt },
-        ],
-      }),
-    });
+      const response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey.trim()}`,
+        },
+        signal: controller.signal,
+        body: JSON.stringify({
+          model,
+          temperature: 0.75,
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: SYSTEM_PROMPT },
+            { role: 'user', content: userPrompt },
+          ],
+        }),
+      });
 
-    window.clearTimeout(timeout);
+      window.clearTimeout(timeout);
 
-    if (!response.ok) return null;
+      if (!response.ok) continue;
 
-    const payload = (await response.json()) as {
-      choices?: Array<{
-        message?: { content?: string };
-      }>;
-    };
+      const payload = (await response.json()) as {
+        choices?: Array<{
+          message?: { content?: string };
+        }>;
+      };
 
-    const rawText = payload.choices?.[0]?.message?.content;
-    if (!rawText) return null;
+      const rawText = payload.choices?.[0]?.message?.content;
+      if (!rawText) continue;
 
-    const parsed: unknown = JSON.parse(stripJsonFences(rawText));
-    if (!isValidDevotionalSession(parsed)) return null;
-
-    return {
-      ...parsed,
-      dayNumber: params.dayNumber,
-      date: params.date,
-      focus: params.focus,
-      duration: params.duration,
-    };
-  } catch {
-    return null;
+      const parsed: unknown = JSON.parse(extractJsonObject(rawText));
+      const normalized = normalizeDevotionalSession(parsed, params);
+      if (normalized) return normalized;
+    } catch {
+      continue;
+    }
   }
+  return null;
 }
 
 async function fetchFromGeminiClient(
@@ -217,16 +236,8 @@ async function fetchFromGeminiClient(
     const rawText = payload.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!rawText) return null;
 
-    const parsed: unknown = JSON.parse(stripJsonFences(rawText));
-    if (!isValidDevotionalSession(parsed)) return null;
-
-    return {
-      ...parsed,
-      dayNumber: params.dayNumber,
-      date: params.date,
-      focus: params.focus,
-      duration: params.duration,
-    };
+    const parsed: unknown = JSON.parse(extractJsonObject(rawText));
+    return normalizeDevotionalSession(parsed, params);
   } catch {
     return null;
   }
@@ -261,7 +272,7 @@ export async function generateDailyDevotional(params: {
 
     const fromGroq = await fetchFromOpenAICompatibleClient(
       'https://api.groq.com/openai/v1/chat/completions',
-      GROQ_MODEL,
+      GROQ_MODELS,
       import.meta.env.VITE_GROQ_API_KEY,
       requestParams
     );
@@ -271,7 +282,7 @@ export async function generateDailyDevotional(params: {
 
     const fromCerebras = await fetchFromOpenAICompatibleClient(
       'https://api.cerebras.ai/v1/chat/completions',
-      CEREBRAS_MODEL,
+      CEREBRAS_MODELS,
       import.meta.env.VITE_CEREBRAS_API_KEY,
       requestParams
     );

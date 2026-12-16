@@ -16,6 +16,8 @@ interface DevotionalViewProps {
   onChangeNote: (note: string) => void;
 }
 
+const scaled = (rem: number) => ({ fontSize: `calc(${rem}rem * var(--text-scale, 1))` });
+
 export function DevotionalView({
   session,
   duration,
@@ -85,8 +87,8 @@ export function DevotionalView({
       {/* Main editorial title */}
       <header className="space-y-2">
         <h1
-          className="font-editorial text-[2rem] leading-[1.18] font-normal tracking-[-0.02em] sm:text-[2.35rem]"
-          style={{ color: 'var(--ink-primary)' }}
+          className="font-editorial leading-[1.18] font-normal tracking-[-0.02em]"
+          style={{ ...scaled(2.1), color: 'var(--ink-primary)' }}
         >
           {session.title}
         </h1>
@@ -113,16 +115,17 @@ export function DevotionalView({
 
         {deepening?.quietPause && (
           <p
-            className="text-xs leading-relaxed"
-            style={{ color: 'var(--ink-muted)' }}
+            className="leading-relaxed"
+            style={{ ...scaled(0.84), color: 'var(--ink-muted)' }}
           >
             {deepening.quietPause}
           </p>
         )}
 
         <blockquote
-          className="font-editorial pl-5 text-[1.2rem] leading-[1.72] italic sm:text-[1.26rem]"
+          className="font-editorial pl-5 leading-[1.72] italic"
           style={{
+            ...scaled(1.22),
             borderLeft: '2px solid var(--accent)',
             color: 'var(--ink-primary)',
           }}
@@ -160,15 +163,15 @@ export function DevotionalView({
           }}
         >
           <p
-            className="mb-3.5 text-xs font-semibold tracking-[0.1em] uppercase"
-            style={{ color: 'var(--ink-secondary)' }}
+            className="mb-3.5 font-semibold tracking-[0.1em] uppercase"
+            style={{ ...scaled(0.78), color: 'var(--ink-secondary)' }}
           >
             {session.minutes2_3_scripture.reference}
           </p>
 
           <p
-            className="font-editorial text-[1.14rem] leading-[1.82] sm:text-[1.18rem]"
-            style={{ color: 'var(--ink-primary)' }}
+            className="font-editorial leading-[1.82]"
+            style={{ ...scaled(1.16), color: 'var(--ink-primary)' }}
           >
             «{session.minutes2_3_scripture.text}»
           </p>
@@ -184,8 +187,8 @@ export function DevotionalView({
               Una sola idea central
             </p>
             <p
-              className="text-[0.97rem] leading-[1.6] font-medium"
-              style={{ color: 'var(--ink-primary)' }}
+              className="leading-[1.6] font-medium"
+              style={{ ...scaled(0.98), color: 'var(--ink-primary)' }}
             >
               {session.minutes2_3_scripture.coreIdea}
             </p>
@@ -203,8 +206,8 @@ export function DevotionalView({
                 Contexto histórico
               </p>
               <p
-                className="text-sm leading-[1.72]"
-                style={{ color: 'var(--ink-secondary)' }}
+                className="leading-[1.72]"
+                style={{ ...scaled(0.92), color: 'var(--ink-secondary)' }}
               >
                 {deepening.contextInsight}
               </p>
@@ -223,14 +226,14 @@ export function DevotionalView({
                 Palabra clave · {deepening.wordStudy.language}
               </p>
               <p
-                className="font-editorial text-base font-medium"
-                style={{ color: 'var(--accent)' }}
+                className="font-editorial font-medium"
+                style={{ ...scaled(1.06), color: 'var(--accent)' }}
               >
                 {deepening.wordStudy.term}
               </p>
               <p
-                className="mt-1 text-sm leading-[1.7]"
-                style={{ color: 'var(--ink-secondary)' }}
+                className="mt-1 leading-[1.7]"
+                style={{ ...scaled(0.92), color: 'var(--ink-secondary)' }}
               >
                 {deepening.wordStudy.meaning}
               </p>
@@ -250,7 +253,11 @@ export function DevotionalView({
               </p>
               <ul className="space-y-2.5">
                 {deepening.crossReferences.map((cr) => (
-                  <li key={cr.reference} className="text-sm leading-[1.65]">
+                  <li
+                    key={cr.reference}
+                    className="leading-[1.65]"
+                    style={scaled(0.92)}
+                  >
                     <span
                       className="font-medium"
                       style={{ color: 'var(--ink-primary)' }}
@@ -288,8 +295,8 @@ export function DevotionalView({
         </div>
 
         <p
-          className="text-[1.01rem] leading-[1.82]"
-          style={{ color: 'var(--ink-secondary)' }}
+          className="leading-[1.82]"
+          style={{ ...scaled(1.01), color: 'var(--ink-secondary)' }}
         >
           {session.minute4_reflection}
         </p>
@@ -308,12 +315,12 @@ export function DevotionalView({
             >
               Para pensar y escribir sin prisa
             </p>
-            <ol className="space-y-2 pl-4 list-decimal">
+            <ol className="list-decimal space-y-2 pl-5">
               {deepening.journalingPrompts.map((prompt) => (
                 <li
                   key={prompt}
-                  className="font-editorial text-[1.02rem] leading-[1.65]"
-                  style={{ color: 'var(--ink-primary)' }}
+                  className="font-editorial leading-[1.65]"
+                  style={{ ...scaled(1.03), color: 'var(--ink-primary)' }}
                 >
                   {prompt}
                 </li>
@@ -353,14 +360,14 @@ export function DevotionalView({
         >
           <div className="space-y-2.5">
             <p
-              className="text-[1.03rem] leading-[1.68] font-medium"
-              style={{ color: 'var(--ink-primary)' }}
+              className="leading-[1.68] font-medium"
+              style={{ ...scaled(1.03), color: 'var(--ink-primary)' }}
             >
               {session.minute5_action.task}
             </p>
             <p
-              className="font-editorial text-[0.98rem] leading-[1.62] italic"
-              style={{ color: 'var(--ink-secondary)' }}
+              className="font-editorial leading-[1.62] italic"
+              style={{ ...scaled(0.98), color: 'var(--ink-secondary)' }}
             >
               {session.minute5_action.socialJusticeAngle}
             </p>
@@ -378,8 +385,8 @@ export function DevotionalView({
                 Oración por tu prójimo
               </p>
               <p
-                className="text-sm leading-[1.7]"
-                style={{ color: 'var(--ink-secondary)' }}
+                className="leading-[1.7]"
+                style={{ ...scaled(0.92), color: 'var(--ink-secondary)' }}
               >
                 {deepening.intercessionGuide}
               </p>
@@ -415,8 +422,9 @@ export function DevotionalView({
               {completed && <Check className="h-3.5 w-3.5 stroke-[2.75]" />}
             </span>
             <span
-              className="text-sm font-medium transition-colors duration-200"
+              className="font-medium transition-colors duration-200"
               style={{
+                ...scaled(0.92),
                 color: completed ? 'var(--done)' : 'var(--ink-primary)',
               }}
             >
@@ -471,8 +479,9 @@ export function DevotionalView({
                       ? 'Responde alguna de las preguntas de hoy o escribe tu propia oración...'
                       : 'Una oración corta, un nombre, o algo que no quieras olvidar hoy...'
                   }
-                  className="w-full resize-y rounded-lg px-3.5 py-2.5 text-sm leading-relaxed transition-colors"
+                  className="w-full resize-y rounded-lg px-3.5 py-2.5 leading-relaxed transition-colors"
                   style={{
+                    ...scaled(0.92),
                     backgroundColor: 'var(--bg-canvas)',
                     border: '1px solid var(--border-hairline)',
                     color: 'var(--ink-primary)',
